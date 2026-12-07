@@ -51,6 +51,15 @@ const { title, description } = Astro.props;
 				throw new Error('The theme toggle button is missing.');
 			}
 
+			function sendThemeToType(theme: 'light' | 'dark') {
+				if (!typeFrame?.contentWindow) {
+					return;
+				}
+
+				const targetOrigin = new URL(typeFrame.src, window.location.href).origin;
+				typeFrame.contentWindow.postMessage({ type: 'saioku-theme', theme }, targetOrigin);
+			}
+
 			function setTheme(theme: 'light' | 'dark', persist = false) {
 				document.documentElement.dataset.theme = theme;
 				themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
@@ -68,7 +77,7 @@ const { title, description } = Astro.props;
 					}
 				}
 
-				typeFrame?.contentWindow?.postMessage({ type: 'saioku-theme', theme }, window.location.origin);
+				sendThemeToType(theme);
 			}
 
 			themeToggle.addEventListener('click', () => {
@@ -78,7 +87,7 @@ const { title, description } = Astro.props;
 
 			typeFrame?.addEventListener('load', () => {
 				const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-				typeFrame.contentWindow?.postMessage({ type: 'saioku-theme', theme }, window.location.origin);
+				sendThemeToType(theme);
 			});
 
 			setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
