@@ -167,10 +167,6 @@ a {
 	padding: clamp(64px, 11vh, 112px) 0 80px;
 }
 
-.page-heading {
-	margin-bottom: 42px;
-}
-
 .eyebrow {
 	margin: 0 0 13px;
 	color: var(--muted);
@@ -179,18 +175,9 @@ a {
 	letter-spacing: 0.16em;
 }
 
-h1,
 h2,
 p {
 	margin-top: 0;
-}
-
-h1 {
-	margin-bottom: 0;
-	font-size: clamp(42px, 7vw, 64px);
-	font-weight: 450;
-	letter-spacing: -0.075em;
-	line-height: 1;
 }
 
 .blog-card {
@@ -231,14 +218,6 @@ h1 {
 	align-self: start;
 	color: var(--muted);
 	font-size: 18px;
-}
-
-.apps-heading {
-	margin-bottom: 30px;
-}
-
-.about-heading {
-	margin-bottom: 30px;
 }
 
 .about-intro {
