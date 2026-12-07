@@ -19,11 +19,69 @@ const { title, description } = Astro.props;
 		<meta name="description" content={description} />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<title>{title}</title>
+		<script is:inline>
+			try {
+				const savedTheme = localStorage.getItem('saioku-theme');
+				const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+				document.documentElement.dataset.theme =
+					savedTheme === 'dark' || savedTheme === 'light'
+						? savedTheme
+						: systemPrefersDark
+							? 'dark'
+							: 'light';
+			} catch (error) {
+				console.error('Unable to read the saved theme preference.', error);
+				document.documentElement.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches
+					? 'dark'
+					: 'light';
+			}
+		</script>
 	</head>
 	<body>
 		<Header />
 		<main class="site-main">
 			<slot />
 		</main>
+		<script>
+			const themeToggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
+			const typeFrame = document.querySelector<HTMLIFrameElement>('#type-app-frame');
+			const themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
+			if (!themeToggle) {
+				throw new Error('The theme toggle button is missing.');
+			}
+
+			function setTheme(theme: 'light' | 'dark', persist = false) {
+				document.documentElement.dataset.theme = theme;
+				themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
+
+				const action = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+				themeToggle.setAttribute('aria-label', action);
+				themeToggle.setAttribute('title', action);
+				themeColorMeta?.setAttribute('content', theme === 'dark' ? '#191a18' : '#f6f5f1');
+
+				if (persist) {
+					try {
+						localStorage.setItem('saioku-theme', theme);
+					} catch (error) {
+						console.error('Unable to save the theme preference.', error);
+					}
+				}
+
+				typeFrame?.contentWindow?.postMessage({ type: 'saioku-theme', theme }, window.location.origin);
+			}
+
+			themeToggle.addEventListener('click', () => {
+				const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+				setTheme(nextTheme, true);
+			});
+
+			typeFrame?.addEventListener('load', () => {
+				const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+				typeFrame.contentWindow?.postMessage({ type: 'saioku-theme', theme }, window.location.origin);
+			});
+
+			setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+		</script>
 	</body>
 </html>
