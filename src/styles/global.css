@@ -302,7 +302,7 @@ p {
 
 .calendar-content {
 	--cell-size: 13px;
-	--cell-gap: 3px;
+	--cell-gap: 2px;
 	width: max-content;
 }
 
