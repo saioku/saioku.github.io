@@ -110,7 +110,17 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 	}
 
 	try {
-		const response = await fetch('https://github-contributions-api.jogruber.de/v4/saioku?y=last');
+		const contributionsUrl = new URL('https://github-contributions-api.jogruber.de/v4/saioku');
+		contributionsUrl.searchParams.set('y', 'last');
+		contributionsUrl.searchParams.set('_', String(Date.now()));
+
+		const response = await fetch(contributionsUrl, {
+			cache: 'no-store',
+			headers: {
+				'Cache-Control': 'no-cache',
+				Pragma: 'no-cache',
+			},
+		});
 		if (!response.ok) {
 			throw new Error(`The contributions service returned HTTP ${response.status}.`);
 		}

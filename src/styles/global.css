@@ -255,6 +255,11 @@ p {
 	margin-left: 3px;
 }
 
+.contributions-heading > a span {
+	font-size: 25px;
+	line-height: 1;
+}
+
 .contributions-card {
 	border: 1px solid var(--line);
 	border-radius: 14px;
