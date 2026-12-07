@@ -261,10 +261,6 @@ p {
 }
 
 .contributions-card {
-	position: relative;
-	left: 50%;
-	width: min(1120px, calc(100vw - 48px));
-	transform: translateX(-50%);
 	border: 1px solid var(--line);
 	border-radius: 14px;
 	padding: 26px 28px 20px;
@@ -305,8 +301,8 @@ p {
 }
 
 .calendar-content {
-	--cell-size: 15px;
-	--cell-gap: 4px;
+	--cell-size: 13px;
+	--cell-gap: 3px;
 	width: max-content;
 }
 
