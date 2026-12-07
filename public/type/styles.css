@@ -22,6 +22,7 @@ body {
   background:
     radial-gradient(ellipse at 50% 46%, rgba(255, 255, 255, 0.72), transparent 58%),
     var(--paper);
+  transition: background 220ms ease, color 220ms ease;
 }
 
 button,
@@ -197,6 +198,7 @@ button {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.06em;
   text-align: right;
+  transition: color 220ms ease;
 }
 
 .typing-area {
@@ -539,4 +541,157 @@ button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  color: #e8e7df;
+  background: #1b1d1a;
+  --accent: #aab8b0;
+  --paper: #1b1d1a;
+}
+
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(52, 57, 51, 0.38), transparent 58%),
+    var(--paper);
+}
+
+:root[data-theme="dark"] .wordmark-mark {
+  background: #e8e7df;
+  color: #292a24;
+}
+
+:root[data-theme="dark"] .icon-button {
+  color: #a5a69e;
+}
+
+:root[data-theme="dark"] .icon-button:hover {
+  background: #30332e;
+  color: #e8e7df;
+}
+
+:root[data-theme="dark"] .duration-picker {
+  border-color: #3a3d37;
+  background: rgba(37, 39, 35, 0.7);
+}
+
+:root[data-theme="dark"] .duration-option,
+:root[data-theme="dark"] .duration-unit {
+  color: #92958c;
+}
+
+:root[data-theme="dark"] .duration-option:hover {
+  color: #d7d8d0;
+}
+
+:root[data-theme="dark"] .duration-option.is-selected {
+  background: #343730;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  color: #eeede6;
+}
+
+:root[data-theme="dark"] .typing-copy {
+  color: #858980;
+}
+
+:root[data-theme="dark"] .typing-copy.is-active {
+  color: #a0a49a;
+}
+
+:root[data-theme="dark"] .letter.is-correct {
+  color: #e5e5dc;
+}
+
+:root[data-theme="dark"] .letter.is-incorrect {
+  color: #d58e8b;
+  text-decoration-color: rgba(213, 142, 139, 0.45);
+}
+
+:root[data-theme="dark"] .result {
+  background: rgba(27, 29, 26, 0.97);
+}
+
+:root[data-theme="dark"] .result-stats strong {
+  color: #e8e7df;
+}
+
+:root[data-theme="dark"] .result-stats span,
+:root[data-theme="dark"] .chart-legend,
+:root[data-theme="dark"] .chart-label {
+  color: #a5a79f;
+  fill: #a5a79f;
+}
+
+:root[data-theme="dark"] .legend-line {
+  border-color: #84948a;
+}
+
+:root[data-theme="dark"] .legend-speed {
+  border-color: #c1ccc4;
+}
+
+:root[data-theme="dark"] .legend-mistake {
+  background: #d58e8b;
+}
+
+:root[data-theme="dark"] .chart-gridline {
+  stroke: #383b35;
+}
+
+:root[data-theme="dark"] .chart-line-speed {
+  stroke: #c1ccc4;
+}
+
+:root[data-theme="dark"] .chart-point-speed,
+:root[data-theme="dark"] .chart-hover-marker-speed {
+  fill: #c1ccc4;
+}
+
+:root[data-theme="dark"] .chart-line-accuracy {
+  stroke: #84948a;
+}
+
+:root[data-theme="dark"] .chart-point-accuracy,
+:root[data-theme="dark"] .chart-hover-marker-accuracy {
+  fill: #84948a;
+}
+
+:root[data-theme="dark"] .chart-mistake-point {
+  fill: #d58e8b;
+  stroke: #1b1d1a;
+}
+
+:root[data-theme="dark"] .chart-hover-guide {
+  stroke: #6b7068;
+}
+
+:root[data-theme="dark"] .chart-hover-marker {
+  stroke: #1b1d1a;
+}
+
+:root[data-theme="dark"] .chart-tooltip-background {
+  fill: #292c27;
+  stroke: #454941;
+}
+
+:root[data-theme="dark"] .chart-tooltip-time {
+  fill: #a5a79f;
+}
+
+:root[data-theme="dark"] .chart-tooltip-speed {
+  fill: #d8e0d9;
+}
+
+:root[data-theme="dark"] .chart-tooltip-accuracy {
+  fill: #aab8b0;
+}
+
+:root[data-theme="dark"] .focus-overlay {
+  background: rgba(27, 29, 26, 0.28);
+  color: #aab8b0;
+}
+
+:root[data-theme="dark"] .focus-overlay:focus-visible {
+  outline-color: #aab8b0;
 }
