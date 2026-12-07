@@ -1,0 +1,196 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+---
+
+<SiteLayout title="About | saioku" description="A little about Sai and recent GitHub contributions.">
+	<section class="page-heading about-heading" aria-labelledby="page-title">
+		<p class="eyebrow">A LITTLE INTRODUCTION</p>
+		<h1 id="page-title">About me</h1>
+	</section>
+
+	<section class="about-intro" aria-label="About Sai">
+		<p>I'm Sai, a developer who enjoys building small, thoughtful things for the web.</p>
+		<a href="https://github.com/saioku" target="_blank" rel="noreferrer">
+			Find me on GitHub <span aria-hidden="true">↗</span>
+		</a>
+	</section>
+
+	<section class="contributions-card" aria-labelledby="contributions-title">
+		<header class="contributions-heading">
+			<div>
+				<p class="eyebrow">ON GITHUB</p>
+				<h2 id="contributions-title">Contribution activity</h2>
+			</div>
+			<a href="https://github.com/saioku" target="_blank" rel="noreferrer">
+				View profile <span aria-hidden="true">↗</span>
+			</a>
+		</header>
+
+		<p class="contribution-summary" id="contribution-summary" aria-live="polite">
+			Loading contribution activity…
+		</p>
+
+		<div
+			class="calendar-scroll"
+			id="calendar-scroll"
+			role="region"
+			aria-label="GitHub contributions calendar"
+			tabindex="0"
+			aria-busy="true"
+		>
+			<div class="calendar-content">
+				<div class="calendar-months" id="calendar-months" aria-hidden="true"></div>
+				<div class="calendar-body">
+					<div class="calendar-weekdays" aria-hidden="true">
+						<span></span>
+						<span>Mon</span>
+						<span></span>
+						<span>Wed</span>
+						<span></span>
+						<span>Fri</span>
+						<span></span>
+					</div>
+					<div class="contribution-grid" id="contribution-grid" role="img"></div>
+				</div>
+			</div>
+		</div>
+
+		<div class="calendar-legend" aria-label="Contribution levels">
+			<span>Less</span>
+			<span class="contribution-cell" data-level="0" aria-hidden="true"></span>
+			<span class="contribution-cell" data-level="1" aria-hidden="true"></span>
+			<span class="contribution-cell" data-level="2" aria-hidden="true"></span>
+			<span class="contribution-cell" data-level="3" aria-hidden="true"></span>
+			<span class="contribution-cell" data-level="4" aria-hidden="true"></span>
+			<span>More</span>
+		</div>
+	</section>
+</SiteLayout>
+
+<script>
+	interface Contribution {
+		date: string;
+		count: number;
+		level: number;
+	}
+
+	interface ContributionsResponse {
+		total: { lastYear: number };
+		contributions: Contribution[];
+	}
+
+	function isContributionsResponse(value: unknown): value is ContributionsResponse {
+		if (!value || typeof value !== 'object') {
+			return false;
+		}
+
+		const response = value as Partial<ContributionsResponse>;
+		return (
+			typeof response.total?.lastYear === 'number' &&
+			Array.isArray(response.contributions) &&
+			response.contributions.every(
+				(day) =>
+					typeof day.date === 'string' &&
+					typeof day.count === 'number' &&
+					Number.isInteger(day.level) &&
+					day.level >= 0 &&
+					day.level <= 4,
+			)
+		);
+	}
+
+	function formatDate(dateString: string) {
+		const date = new Date(`${dateString}T00:00:00Z`);
+		return new Intl.DateTimeFormat(undefined, {
+			month: 'short',
+			day: 'numeric',
+			year: 'numeric',
+			timeZone: 'UTC',
+		}).format(date);
+	}
+
+	const calendar = document.querySelector<HTMLDivElement>('#calendar-scroll');
+	const monthLabels = document.querySelector<HTMLDivElement>('#calendar-months');
+	const grid = document.querySelector<HTMLDivElement>('#contribution-grid');
+	const summary = document.querySelector<HTMLParagraphElement>('#contribution-summary');
+
+	if (!calendar || !monthLabels || !grid || !summary) {
+		throw new Error('The GitHub contributions calendar is missing required elements.');
+	}
+
+	try {
+		const response = await fetch('https://github-contributions-api.jogruber.de/v4/saioku?y=last');
+		if (!response.ok) {
+			throw new Error(`The contributions service returned HTTP ${response.status}.`);
+		}
+
+		const payload: unknown = await response.json();
+		if (!isContributionsResponse(payload)) {
+			throw new Error('The contributions service returned data in an unexpected format.');
+		}
+
+		const days = payload.contributions;
+		const firstDate = new Date(`${days[0].date}T00:00:00Z`);
+		const leadingDays = firstDate.getUTCDay();
+		const weekCount = Math.ceil((leadingDays + days.length) / 7);
+		const weeks: Array<Array<Contribution | null>> = Array.from({ length: weekCount }, () =>
+			Array<Contribution | null>(7).fill(null),
+		);
+
+		monthLabels.style.setProperty('--week-count', String(weekCount));
+		grid.setAttribute(
+			'aria-label',
+			`${payload.total.lastYear} contributions in the last year, shown by day.`,
+		);
+
+		const seenMonths = new Set<string>();
+		days.forEach((day, index) => {
+			const date = new Date(`${day.date}T00:00:00Z`);
+			const weekIndex = Math.floor((leadingDays + index) / 7);
+			weeks[weekIndex][date.getUTCDay()] = day;
+
+			const monthKey = `${date.getUTCFullYear()}-${date.getUTCMonth()}`;
+			if (!seenMonths.has(monthKey)) {
+				seenMonths.add(monthKey);
+				const label = document.createElement('span');
+				label.textContent = new Intl.DateTimeFormat(undefined, {
+					month: 'short',
+					timeZone: 'UTC',
+				}).format(date);
+				label.style.gridColumn = String(weekIndex + 1);
+				monthLabels.append(label);
+			}
+		});
+
+		weeks.forEach((week) => {
+			const column = document.createElement('div');
+			column.className = 'contribution-week';
+
+			week.forEach((day) => {
+				const cell = document.createElement('span');
+				cell.className = 'contribution-cell';
+				cell.setAttribute('aria-hidden', 'true');
+
+				if (day) {
+					cell.dataset.level = String(day.level);
+					const countLabel = `${day.count} ${day.count === 1 ? 'contribution' : 'contributions'}`;
+					cell.title = `${countLabel} on ${formatDate(day.date)}`;
+				} else {
+					cell.dataset.level = 'empty';
+				}
+
+				column.append(cell);
+			});
+
+			grid.append(column);
+		});
+
+		const total = payload.total.lastYear;
+		summary.textContent = `${total} ${total === 1 ? 'contribution' : 'contributions'} in the last year`;
+		calendar.setAttribute('aria-busy', 'false');
+	} catch (error) {
+		console.error('Unable to load GitHub contribution activity.', error);
+		summary.textContent = 'Contribution activity is unavailable right now. Please check the GitHub profile.';
+		calendar.setAttribute('aria-busy', 'false');
+	}
+</script>

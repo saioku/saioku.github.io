@@ -1,5 +1,6 @@
 ---
 const isAppsPage = Astro.url.pathname.startsWith('/apps');
+const isAboutPage = Astro.url.pathname.startsWith('/about');
 ---
 
 <header class="site-header">
@@ -7,8 +8,9 @@ const isAppsPage = Astro.url.pathname.startsWith('/apps');
 		<a class="wordmark" href="/" aria-label="saioku home">saioku<span>.</span></a>
 		<div class="header-actions">
 			<nav class="site-tabs" aria-label="Main navigation">
-				<a href="/" aria-current={!isAppsPage ? 'page' : undefined}>Blog</a>
+				<a href="/" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>Blog</a>
 				<a href="/apps/" aria-current={isAppsPage ? 'page' : undefined}>Apps</a>
+				<a href="/about/" aria-current={isAboutPage ? 'page' : undefined}>About</a>
 			</nav>
 			<button
 				class="theme-toggle"

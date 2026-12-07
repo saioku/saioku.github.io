@@ -6,11 +6,13 @@ Personal website built with Astro and published on GitHub Pages.
 
 - **Blog** (`/`): Blog 1 — Coming soon
 - **Apps** (`/apps/`): Type, a standalone typing test in a collapsed panel
+- **About** (`/about/`): A short introduction and GitHub contribution calendar
 
 Type is served from `public/type/`. It tries to load its word list from jsDelivr
 and uses its bundled word list if the online source is unavailable. The site
 theme follows your system preference by default, can be toggled from the header,
-and is saved in your browser.
+and is saved in your browser. The About page loads contribution activity from
+the public `github-contributions-api.jogruber.de` endpoint.
 
 ## Develop
 
