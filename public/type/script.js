@@ -569,3 +569,18 @@ window.addEventListener("online", loadOnlineWordBank);
 if (document.visibilityState === "hidden" || !document.hasFocus()) {
   showFocusOverlay();
 }
+
+window.addEventListener("message", (event) => {
+  if (
+    event.origin !== window.location.origin ||
+    event.source !== window.parent ||
+    typeof event.data !== "object" ||
+    event.data === null ||
+    event.data.type !== "saioku-theme" ||
+    (event.data.theme !== "light" && event.data.theme !== "dark")
+  ) {
+    return;
+  }
+
+  document.documentElement.dataset.theme = event.data.theme;
+});
