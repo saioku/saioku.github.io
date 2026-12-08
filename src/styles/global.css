@@ -26,8 +26,8 @@
 :root[data-theme="dark"] {
 	color-scheme: dark;
 	color: #e9e8e1;
-	background: #0a0a0a;
-	--page-bg: #0a0a0a;
+	background: #000000;
+	--page-bg: #000000;
 	--text: #e9e8e1;
 	--muted: #a3a69e;
 	--line: #292a29;

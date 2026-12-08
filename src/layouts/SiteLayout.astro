@@ -67,7 +67,7 @@ const { title, description } = Astro.props;
 				const action = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
 				themeToggle.setAttribute('aria-label', action);
 				themeToggle.setAttribute('title', action);
-				themeColorMeta?.setAttribute('content', theme === 'dark' ? '#191a18' : '#f6f5f1');
+				themeColorMeta?.setAttribute('content', theme === 'dark' ? '#000000' : '#f6f5f1');
 
 				if (persist) {
 					try {
