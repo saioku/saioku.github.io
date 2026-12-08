@@ -26,19 +26,19 @@
 :root[data-theme="dark"] {
 	color-scheme: dark;
 	color: #e9e8e1;
-	background: #191a18;
-	--page-bg: #191a18;
+	background: #0a0a0a;
+	--page-bg: #0a0a0a;
 	--text: #e9e8e1;
 	--muted: #a3a69e;
-	--line: #383a35;
-	--paper: #1d1f1c;
-	--card-bg: #222420;
+	--line: #292a29;
+	--paper: #101110;
+	--card-bg: #141514;
 	--accent: #a8b7ae;
-	--contribution-0: #30332e;
-	--contribution-1: #3e5944;
-	--contribution-2: #52775b;
-	--contribution-3: #6d9575;
-	--contribution-4: #8eb496;
+	--contribution-0: #202220;
+	--contribution-1: #344a38;
+	--contribution-2: #49664e;
+	--contribution-3: #62836a;
+	--contribution-4: #7f9f86;
 }
 
 * {
