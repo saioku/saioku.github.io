@@ -3,6 +3,7 @@ name: Deploy site
 on:
   push:
     branches: [master]
+  public:
   workflow_dispatch:
 
 permissions:
