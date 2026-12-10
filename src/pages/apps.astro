@@ -16,13 +16,100 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 			</span>
 		</summary>
 		<div class="app-frame">
-			<iframe
-				class="type-app"
-				id="type-app-frame"
-				src="https://saioku.github.io/Type/"
-				title="Type — a quiet typing test"
-				loading="lazy"
-			></iframe>
+			<div class="app-frame-inner">
+				<iframe
+					class="type-app"
+					id="type-app-frame"
+					src="https://saioku.github.io/Type/"
+					title="Type — a quiet typing test"
+					loading="lazy"
+				></iframe>
+			</div>
 		</div>
 	</details>
 </SiteLayout>
+
+<script>
+	const appDisclosure = document.querySelector<HTMLDetailsElement>('.app-disclosure');
+	const appSummary = appDisclosure?.querySelector<HTMLElement>('summary');
+	const appFrame = document.querySelector<HTMLElement>('.app-frame');
+	const typeFrame = appDisclosure?.querySelector<HTMLIFrameElement>('#type-app-frame');
+	let frameAnimation: Animation | undefined;
+	let isClosing = false;
+
+	function focusTypeApp() {
+		if (!appDisclosure?.open || !typeFrame?.contentWindow) return;
+
+		typeFrame.contentWindow.postMessage(
+			{ type: 'saioku-focus' },
+			new URL(typeFrame.src, window.location.href).origin,
+		);
+	}
+
+	typeFrame?.addEventListener('load', focusTypeApp);
+
+	window.addEventListener('message', (event) => {
+		if (!typeFrame?.contentWindow || event.source !== typeFrame.contentWindow) return;
+
+		const targetOrigin = new URL(typeFrame.src, window.location.href).origin;
+		if (event.origin !== targetOrigin || typeof event.data !== 'object' || event.data === null) return;
+		if (event.data.type !== 'saioku-height') return;
+
+		if (
+			typeof event.data.height !== 'number' ||
+			!Number.isFinite(event.data.height) ||
+			event.data.height < 1 ||
+			event.data.height > 1200
+		) {
+			console.error('The Type app reported an invalid frame height.', event.data.height);
+			return;
+		}
+
+		const frameBorder = typeFrame.offsetHeight - typeFrame.clientHeight;
+		const frameHeight = Math.min(1200, Math.ceil(event.data.height * 1.25) + frameBorder);
+		typeFrame.style.height = `${frameHeight}px`;
+	});
+
+	appSummary?.addEventListener('click', (event) => {
+		if (!appDisclosure || !appFrame) return;
+		event.preventDefault();
+
+		const opening = isClosing || !appDisclosure.open;
+		const fromHeight = appDisclosure.open ? appFrame.getBoundingClientRect().height : 0;
+		const fromPadding = appDisclosure.open ? getComputedStyle(appFrame).paddingBottom : '0px';
+		frameAnimation?.cancel();
+
+		if (opening && !appDisclosure.open) {
+			appDisclosure.open = true;
+		}
+
+		if (opening) {
+			typeFrame?.focus({ preventScroll: true });
+			focusTypeApp();
+		}
+
+		const toHeight = opening ? appFrame.getBoundingClientRect().height : 0;
+		const toPadding = opening ? getComputedStyle(appFrame).paddingBottom : '0px';
+		frameAnimation = appFrame.animate(
+			[
+				{ height: `${fromHeight}px`, paddingBottom: fromPadding },
+				{ height: `${toHeight}px`, paddingBottom: toPadding },
+			],
+			{
+				duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 700,
+				easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+				fill: opening ? 'none' : 'forwards',
+			},
+		);
+		isClosing = !opening;
+
+		const animation = frameAnimation;
+		animation.onfinish = () => {
+			if (frameAnimation !== animation) return;
+			if (!opening) appDisclosure.open = false;
+			animation.cancel();
+			frameAnimation = undefined;
+			isClosing = false;
+		};
+	});
+</script>

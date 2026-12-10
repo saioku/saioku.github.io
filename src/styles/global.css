@@ -472,13 +472,25 @@ p {
 }
 
 .app-frame {
-	padding: 0 20px 20px;
+	display: grid;
+	grid-template-rows: 0fr;
+	padding: 0 20px;
+}
+
+.app-disclosure[open] .app-frame {
+	grid-template-rows: 1fr;
+	padding-bottom: 20px;
+}
+
+.app-frame-inner {
+	min-height: 0;
+	overflow: hidden;
 }
 
 .type-app {
 	display: block;
 	width: 100%;
-	height: clamp(680px, calc(100svh - 190px), 900px);
+	height: 440px;
 	border: 1px solid var(--line);
 	border-radius: 14px;
 	background: var(--paper);
@@ -542,7 +554,7 @@ p {
 	}
 
 	.type-app {
-		height: max(680px, calc(100svh - 165px));
+		height: 410px;
 	}
 
 	.app-disclosure summary {
@@ -551,7 +563,12 @@ p {
 	}
 
 	.app-frame {
-		padding: 0 10px 10px;
+		padding-right: 10px;
+		padding-left: 10px;
+	}
+
+	.app-disclosure[open] .app-frame {
+		padding-bottom: 10px;
 	}
 }
 
@@ -560,4 +577,5 @@ p {
 		scroll-behavior: auto !important;
 		transition-duration: 0.01ms !important;
 	}
+
 }
