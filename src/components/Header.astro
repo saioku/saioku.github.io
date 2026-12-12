@@ -5,12 +5,12 @@ const isAboutPage = Astro.url.pathname.startsWith('/about');
 
 <header class="site-header">
 	<div class="header-inner">
-		<a class="wordmark" href="/" aria-label="saioku home">saioku<span>.</span></a>
+		<a class="wordmark hover-magnify" href="/" aria-label="saioku home">saioku<span>.</span></a>
 		<div class="header-actions">
 			<nav class="site-tabs" aria-label="Main navigation">
-				<a href="/" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>Blog</a>
-				<a href="/apps/" aria-current={isAppsPage ? 'page' : undefined}>Apps</a>
-				<a href="/about/" aria-current={isAboutPage ? 'page' : undefined}>About</a>
+				<a class="hover-magnify" href="/" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>Blog</a>
+				<a class="hover-magnify" href="/apps/" aria-current={isAppsPage ? 'page' : undefined}>Apps</a>
+				<a class="hover-magnify" href="/about/" aria-current={isAboutPage ? 'page' : undefined}>About</a>
 			</nav>
 			<button
 				class="theme-toggle"
