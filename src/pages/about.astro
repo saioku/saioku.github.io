@@ -2,7 +2,16 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 ---
 
-<SiteLayout title="About | saioku" description="A little about Sai and recent GitHub contributions.">
+<SiteLayout title="saioku" description="A little about Sai and recent GitHub contributions.">
+	<div class="hands-approach" aria-hidden="true">
+		<div class="hands-approach__half hands-approach__half--left">
+			<div class="hands-approach__image hands-approach__image--left"></div>
+		</div>
+		<div class="hands-approach__half hands-approach__half--right">
+			<div class="hands-approach__image hands-approach__image--right"></div>
+		</div>
+	</div>
+
 	<section class="about-intro" aria-label="About Sai">
 		<p>I'm Sai, an engineer who wants to build thoughtful things.</p>
 	</section>
@@ -12,7 +21,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 			<div>
 				<p>GITHUB</p>
 			</div>
-			<a href="https://github.com/saioku" target="_blank" rel="noreferrer">
+			<a class="hover-magnify" href="https://github.com/saioku" target="_blank" rel="noreferrer">
 				<span aria-hidden="true">↗</span>
 			</a>
 		</header>
