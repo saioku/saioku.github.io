@@ -68,6 +68,64 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 </SiteLayout>
 
 <script>
+	const aboutPage = document.documentElement;
+	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	const shouldAnimateEntrance =
+		!reducedMotion.matches && aboutPage.classList.contains('about-page--entrance');
+	let entranceTimer: number | undefined;
+	let entranceFinished = false;
+
+	function finishEntrance() {
+		entranceFinished = true;
+		if (entranceTimer !== undefined) {
+			window.clearTimeout(entranceTimer);
+			entranceTimer = undefined;
+		}
+		aboutPage.classList.add('about-page--entrance-complete');
+		aboutPage.classList.remove(
+			'about-page--entrance',
+			'about-page--art-visible',
+			'about-page--revealing',
+		);
+	}
+
+	function startEntranceReveal() {
+		if (!shouldAnimateEntrance || entranceFinished) {
+			return;
+		}
+
+		window.requestAnimationFrame(() => {
+			window.requestAnimationFrame(() => {
+				if (entranceFinished) {
+					return;
+				}
+
+				aboutPage.classList.add('about-page--art-visible');
+				entranceTimer = window.setTimeout(() => {
+					if (entranceFinished) {
+						return;
+					}
+
+					aboutPage.classList.add('about-page--revealing');
+					entranceTimer = window.setTimeout(finishEntrance, 2500);
+				}, 420);
+			});
+		});
+	}
+
+	window.addEventListener('pageshow', (event) => {
+		if (event.persisted) {
+			finishEntrance();
+		}
+	});
+
+	reducedMotion.addEventListener('change', (event) => {
+		if (event.matches) {
+			finishEntrance();
+		}
+	});
+	startEntranceReveal();
+
 	interface Contribution {
 		date: string;
 		count: number;
