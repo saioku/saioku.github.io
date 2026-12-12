@@ -38,6 +38,52 @@ const { title, description } = Astro.props;
 					? 'dark'
 					: 'light';
 			}
+
+			const navigationEntry = performance.getEntriesByType('navigation')[0];
+			if (navigationEntry?.type === 'reload') {
+				try {
+					sessionStorage.removeItem('saioku-blog-entrance-seen');
+					sessionStorage.removeItem('saioku-about-entrance-seen');
+				} catch (error) {
+					console.error('Unable to reset entrance visit tracking.', error);
+				}
+			}
+
+			if (window.location.pathname === '/') {
+				let pageWasVisited = true;
+				try {
+					pageWasVisited = sessionStorage.getItem('saioku-blog-entrance-seen') === 'true';
+					sessionStorage.setItem('saioku-blog-entrance-seen', 'true');
+				} catch (error) {
+					console.error('Unable to track Blog entrance visits.', error);
+				}
+
+				if (
+					!window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+					navigationEntry?.type !== 'back_forward' &&
+					(!pageWasVisited || navigationEntry?.type === 'reload')
+				) {
+					document.documentElement.classList.add('blog-page--entrance');
+				}
+			}
+
+			if (window.location.pathname.startsWith('/about')) {
+				let pageWasVisited = true;
+				try {
+					pageWasVisited = sessionStorage.getItem('saioku-about-entrance-seen') === 'true';
+					sessionStorage.setItem('saioku-about-entrance-seen', 'true');
+				} catch (error) {
+					console.error('Unable to track About entrance visits.', error);
+				}
+
+				if (
+					!window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+					navigationEntry?.type !== 'back_forward' &&
+					(!pageWasVisited || navigationEntry?.type === 'reload')
+				) {
+					document.documentElement.classList.add('about-page--entrance');
+				}
+			}
 		</script>
 	</head>
 	<body class={Astro.url.pathname.startsWith('/about') ? 'about-page' : undefined}>
