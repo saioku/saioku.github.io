@@ -16,6 +16,8 @@
 	--paper: #f6f5f1;
 	--card-bg: rgba(255, 255, 255, 0.5);
 	--control-hover-bg: rgba(255, 255, 255, 0.76);
+	--hands-opacity-start: 0.41616;
+	--hands-opacity-end: 0.16581375;
 	--accent: #69756e;
 	--contribution-0: #e8e9e3;
 	--contribution-1: #c9d8cb;
@@ -37,6 +39,8 @@
 	--paper: #101110;
 	--card-bg: rgba(20, 21, 20, 0.46);
 	--control-hover-bg: rgba(20, 21, 20, 0.46);
+	--hands-opacity-start: 0.576;
+	--hands-opacity-end: 0.2295;
 	--accent: #a8b7ae;
 	--contribution-0: #202220;
 	--contribution-1: #344a38;
@@ -117,7 +121,7 @@ html.blog-page--entrance-complete .blog-posts {
 	inset: 0;
 	overflow: hidden;
 	background: var(--page-bg);
-	opacity: 0.2295;
+	opacity: var(--hands-opacity-end);
 	pointer-events: none;
 	transition: opacity 2400ms ease-in-out;
 }
@@ -128,11 +132,11 @@ html.blog-page--entrance-complete .blog-posts {
 }
 
 .about-page--entrance.about-page--art-visible .hands-approach {
-	opacity: 0.576;
+	opacity: var(--hands-opacity-start);
 }
 
 .about-page--entrance.about-page--revealing .hands-approach {
-	opacity: 0.2295;
+	opacity: var(--hands-opacity-end);
 	transition-duration: 2400ms;
 }
 
