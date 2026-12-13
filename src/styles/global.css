@@ -14,7 +14,8 @@
 	--muted: #898981;
 	--line: #e4e2da;
 	--paper: #f6f5f1;
-	--card-bg: rgba(255, 255, 255, 0.76);
+	--card-bg: rgba(255, 255, 255, 0.5);
+	--control-hover-bg: rgba(255, 255, 255, 0.76);
 	--accent: #69756e;
 	--contribution-0: #e8e9e3;
 	--contribution-1: #c9d8cb;
@@ -35,6 +36,7 @@
 	--line: #292a29;
 	--paper: #101110;
 	--card-bg: rgba(20, 21, 20, 0.46);
+	--control-hover-bg: rgba(20, 21, 20, 0.46);
 	--accent: #a8b7ae;
 	--contribution-0: #202220;
 	--contribution-1: #344a38;
@@ -115,7 +117,7 @@ html.blog-page--entrance-complete .blog-posts {
 	inset: 0;
 	overflow: hidden;
 	background: var(--page-bg);
-	opacity: 0.3;
+	opacity: 0.2295;
 	pointer-events: none;
 	transition: opacity 2400ms ease-in-out;
 }
@@ -126,11 +128,11 @@ html.blog-page--entrance-complete .blog-posts {
 }
 
 .about-page--entrance.about-page--art-visible .hands-approach {
-	opacity: 0.64;
+	opacity: 0.576;
 }
 
 .about-page--entrance.about-page--revealing .hands-approach {
-	opacity: 0.3;
+	opacity: 0.2295;
 	transition-duration: 2400ms;
 }
 
@@ -304,7 +306,7 @@ a {
 
 .theme-toggle:hover {
 	transform: rotate(-8deg);
-	background: var(--card-bg);
+	background: var(--control-hover-bg);
 }
 
 .theme-icon {
@@ -366,10 +368,6 @@ p {
 	padding: 28px 32px;
 	background: var(--card-bg);
 	transition: background-color 220ms ease, border-color 220ms ease;
-}
-
-:root:not([data-theme="dark"]) .blog-card {
-	background-color: rgba(255, 255, 255, 0.36);
 }
 
 .blog-number {
