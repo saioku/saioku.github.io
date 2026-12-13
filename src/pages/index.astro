@@ -17,11 +17,17 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 		</div>
 
 		<div class="blog-posts">
-			<article class="blog-card hover-magnify">
+			<article
+				class="blog-card hover-magnify"
+				id="open-paper"
+				role="button"
+				tabindex="0"
+				aria-haspopup="dialog"
+			>
 				<p class="blog-number">01</p>
 				<div>
-					<h2>Blog 1</h2>
-					<p class="blog-description">Coming soon</p>
+					<h2>Bridging Machine Learning and Embedded Systems</h2>
+					<p class="blog-description">Edge AI Experiments for Undergraduate Education</p>
 				</div>
 				<span class="blog-arrow" aria-hidden="true">↗</span>
 			</article>
@@ -45,6 +51,55 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 			</article>
 		</div>
 	</section>
+
+	<div class="reader" id="blog-reader" role="dialog" aria-modal="true" aria-label="Bridging Machine Learning and Embedded Systems" aria-hidden="true" inert>
+		<div class="reader-bar">
+			<div class="reader-bar-inner">
+				<button class="reader-back" id="reader-back" type="button" aria-label="Back to blog" title="Back to blog">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M19 12H5m6-6-6 6 6 6" />
+					</svg>
+				</button>
+			</div>
+		</div>
+		<div class="reader-scroll" id="reader-scroll" tabindex="-1">
+			<div class="reader-pages" id="reader-pages"></div>
+			<p class="reader-status" id="reader-status" role="status">Loading…</p>
+			<footer class="reader-footer" id="reader-footer" hidden>
+				<div class="reader-links">
+					<a
+						class="reader-publication"
+						href="https://nemo.asee.org/public/conferences/374/papers/54178/view"
+						target="_blank"
+						rel="noreferrer"
+					>
+						Publication <span aria-hidden="true">↗</span>
+					</a>
+					<button class="reader-comments-toggle" id="comments-toggle" type="button" aria-label="Comments" aria-expanded="false" aria-controls="comments">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+							<path d="M8 9h8M8 12.5h5" />
+						</svg>
+					</button>
+				</div>
+				<section class="comments" id="comments" aria-labelledby="comments-title" inert>
+					<div class="comments-inner">
+					<h2 class="eyebrow" id="comments-title">COMMENTS</h2>
+					<form class="comment-form" id="comment-form">
+						<input class="comment-field" id="comment-name" name="name" type="text" maxlength="40" placeholder="Name (optional)" autocomplete="nickname" />
+						<textarea class="comment-field" id="comment-body" name="body" maxlength="1000" rows="3" placeholder="Add a comment…" required></textarea>
+						<input class="comment-trap" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
+						<div class="comment-actions">
+							<p class="comment-message" id="comment-message" role="status"></p>
+							<button class="comment-submit" id="comment-submit" type="submit">Post</button>
+						</div>
+					</form>
+					<ul class="comment-list" id="comment-list"></ul>
+					</div>
+				</section>
+			</footer>
+		</div>
+	</div>
 </SiteLayout>
 
 <script>
@@ -403,4 +458,258 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 			{ once: true },
 		);
 	}
+</script>
+
+<script>
+	import type { PDFDocumentProxy } from 'pdfjs-dist';
+	import { initComments } from '../scripts/comments';
+
+	const pdfUrl = '/bridging-machine-learning-and-embedded-systems.pdf';
+	const root = document.documentElement;
+	const card = document.querySelector<HTMLElement>('#open-paper');
+	const reader = document.querySelector<HTMLElement>('#blog-reader');
+	const scroller = document.querySelector<HTMLElement>('#reader-scroll');
+	const pagesContainer = document.querySelector<HTMLElement>('#reader-pages');
+	const status = document.querySelector<HTMLElement>('#reader-status');
+	const backButton = document.querySelector<HTMLButtonElement>('#reader-back');
+	const footer = document.querySelector<HTMLElement>('#reader-footer');
+	const header = document.querySelector<HTMLElement>('.site-header');
+	const feed = document.querySelector<HTMLElement>('.blog-feed');
+
+	if (!card || !reader || !scroller || !pagesContainer || !status || !backButton || !footer || !header || !feed) {
+		throw new Error('The blog reader is missing required elements.');
+	}
+
+	interface ReaderPage {
+		proxy: Awaited<ReturnType<PDFDocumentProxy['getPage']>>;
+		element: HTMLElement;
+		renderedWidth: number;
+		token: number;
+		cancel?: () => void;
+	}
+
+	let pdfPromise: Promise<PDFDocumentProxy> | undefined;
+	let readerPages: ReaderPage[] | undefined;
+	let pageObserver: IntersectionObserver | undefined;
+	let resizeTimer: number | undefined;
+	let isOpen = false;
+	let hasHistoryEntry = false;
+	const closeDuration = 650;
+	initComments('bridging-machine-learning-and-embedded-systems');
+
+	function loadPdf() {
+		pdfPromise ??= (async () => {
+			const [pdfjs, worker] = await Promise.all([
+				import('pdfjs-dist'),
+				import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+			]);
+			pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+			return pdfjs.getDocument({ url: pdfUrl }).promise;
+		})();
+		pdfPromise.catch(() => {
+			pdfPromise = undefined;
+		});
+		return pdfPromise;
+	}
+
+	function getPageWidth() {
+		return pagesContainer!.getBoundingClientRect().width;
+	}
+
+	function releasePage(page: ReaderPage) {
+		page.cancel?.();
+		page.cancel = undefined;
+		page.token += 1;
+		page.renderedWidth = 0;
+		page.element.querySelector('canvas')?.remove();
+	}
+
+	async function renderPage(page: ReaderPage) {
+		const width = getPageWidth();
+		if (!width || page.renderedWidth === width) {
+			return;
+		}
+
+		page.cancel?.();
+		const token = ++page.token;
+		const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+		const baseViewport = page.proxy.getViewport({ scale: 1 });
+		const viewport = page.proxy.getViewport({ scale: (width / baseViewport.width) * pixelRatio });
+		const canvas = document.createElement('canvas');
+		canvas.width = Math.floor(viewport.width);
+		canvas.height = Math.floor(viewport.height);
+
+		const task = page.proxy.render({ canvas, viewport });
+		page.cancel = () => task.cancel();
+
+		try {
+			await task.promise;
+		} catch (error) {
+			if (error instanceof Error && error.name === 'RenderingCancelledException') {
+				return;
+			}
+			throw error;
+		}
+
+		if (token !== page.token) {
+			return;
+		}
+
+		page.cancel = undefined;
+		page.renderedWidth = width;
+		const previous = page.element.querySelector('canvas');
+		page.element.append(canvas);
+		requestAnimationFrame(() => canvas.classList.add('is-visible'));
+		window.setTimeout(() => previous?.remove(), 400);
+	}
+
+	function observePages() {
+		pageObserver?.disconnect();
+		pageObserver = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					const page = readerPages?.find((candidate) => candidate.element === entry.target);
+					if (!page) {
+						continue;
+					}
+
+					if (entry.isIntersecting) {
+						renderPage(page).catch((error) =>
+							console.error('Unable to render a page of the paper.', error),
+						);
+					} else {
+						releasePage(page);
+					}
+				}
+			},
+			{ root: scroller, rootMargin: '1400px 0px' },
+		);
+		readerPages?.forEach((page) => pageObserver?.observe(page.element));
+	}
+
+	async function buildPages() {
+		if (readerPages) {
+			return;
+		}
+
+		const pdf = await loadPdf();
+		const proxies = await Promise.all(
+			Array.from({ length: pdf.numPages }, (_, index) => pdf.getPage(index + 1)),
+		);
+
+		readerPages = proxies.map((proxy, index) => {
+			const { width, height } = proxy.getViewport({ scale: 1 });
+			const element = document.createElement('div');
+			element.className = 'reader-page';
+			element.style.aspectRatio = `${width} / ${height}`;
+			element.setAttribute('role', 'img');
+			element.setAttribute('aria-label', `Page ${index + 1} of ${pdf.numPages}`);
+			pagesContainer!.append(element);
+			return { proxy, element, renderedWidth: 0, token: 0 };
+		});
+
+		status!.classList.add('is-hidden');
+		footer!.hidden = false;
+		observePages();
+	}
+
+	function openReader(fromHistory = false) {
+		if (isOpen) {
+			return;
+		}
+
+		isOpen = true;
+		reader!.removeAttribute('inert');
+		reader!.setAttribute('aria-hidden', 'false');
+		header!.setAttribute('inert', '');
+		feed!.setAttribute('inert', '');
+		root.classList.add('blog-reader-open');
+		scroller!.scrollTop = 0;
+		scroller!.focus({ preventScroll: true });
+		// Pages released on close stay "intersecting", so re-observe to force a fresh render.
+		if (readerPages) {
+			observePages();
+		}
+
+		if (!fromHistory) {
+			history.pushState({ blogReader: true }, '');
+			hasHistoryEntry = true;
+		}
+
+		buildPages().catch((error) => {
+			console.error('Unable to load the paper.', error);
+			status!.textContent = 'The paper could not be loaded. Please try again.';
+			status!.classList.remove('is-hidden');
+		});
+	}
+
+	function closeReader() {
+		if (!isOpen) {
+			return;
+		}
+
+		isOpen = false;
+		document.dispatchEvent(new Event('blog-reader-close'));
+		root.classList.remove('blog-reader-open');
+		reader!.setAttribute('aria-hidden', 'true');
+		reader!.setAttribute('inert', '');
+		header!.removeAttribute('inert');
+		feed!.removeAttribute('inert');
+		card!.focus({ preventScroll: true });
+
+		window.setTimeout(() => {
+			if (!isOpen) {
+				readerPages?.forEach(releasePage);
+			}
+		}, closeDuration);
+	}
+
+	function requestClose() {
+		if (hasHistoryEntry) {
+			history.back();
+		} else {
+			closeReader();
+		}
+	}
+
+	card.addEventListener('pointerenter', () => void loadPdf().catch(() => undefined), { once: true });
+	card.addEventListener('focus', () => void loadPdf().catch(() => undefined), { once: true });
+	card.addEventListener('click', () => openReader());
+	card.addEventListener('keydown', (event) => {
+		if (event.key === 'Enter' || event.key === ' ') {
+			event.preventDefault();
+			openReader();
+		}
+	});
+	backButton.addEventListener('click', requestClose);
+	window.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape' && isOpen) {
+			requestClose();
+		}
+	});
+	window.addEventListener('popstate', () => {
+		hasHistoryEntry = false;
+		closeReader();
+	});
+	window.addEventListener('pageshow', (event) => {
+		if (event.persisted) {
+			closeReader();
+		}
+	});
+	window.addEventListener(
+		'resize',
+		() => {
+			window.clearTimeout(resizeTimer);
+			resizeTimer = window.setTimeout(() => {
+				if (!isOpen || !readerPages) {
+					return;
+				}
+				readerPages.forEach((page) => {
+					page.renderedWidth = 0;
+				});
+				observePages();
+			}, 200);
+		},
+		{ passive: true },
+	);
 </script>
