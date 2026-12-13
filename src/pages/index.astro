@@ -494,6 +494,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 	let resizeTimer: number | undefined;
 	let isOpen = false;
 	let hasHistoryEntry = false;
+	let lastScrollTop = 0;
 	const closeDuration = 650;
 	initComments('bridging-machine-learning-and-embedded-systems');
 
@@ -625,6 +626,8 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 		feed!.setAttribute('inert', '');
 		root.classList.add('blog-reader-open');
 		scroller!.scrollTop = 0;
+		lastScrollTop = 0;
+		backButton!.classList.remove('is-scrolled-away');
 		scroller!.focus({ preventScroll: true });
 		// Pages released on close stay "intersecting", so re-observe to force a fresh render.
 		if (readerPages) {
@@ -682,6 +685,16 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 		}
 	});
 	backButton.addEventListener('click', requestClose);
+	scroller.addEventListener('scroll', () => {
+		if (!isOpen) return;
+		const scrollTop = Math.max(0, scroller.scrollTop);
+		if (scrollTop === 0 || scrollTop < lastScrollTop) {
+			backButton.classList.remove('is-scrolled-away');
+		} else if (scrollTop > lastScrollTop) {
+			backButton.classList.add('is-scrolled-away');
+		}
+		lastScrollTop = scrollTop;
+	}, { passive: true });
 	window.addEventListener('keydown', (event) => {
 		if (event.key === 'Escape' && isOpen) {
 			requestClose();
