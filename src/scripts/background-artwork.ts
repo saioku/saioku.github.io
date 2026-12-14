@@ -1,0 +1,374 @@
+interface BackgroundArtworkOptions {
+	image: HTMLImageElement;
+	canvas: HTMLCanvasElement;
+	entrancePrefix: string;
+	brightnessRange?: { min: number; max: number };
+	cellSize?: number;
+	emphasizeInk?: boolean;
+	onReady?: () => void;
+	onResize?: () => void;
+}
+
+export function initBackgroundArtwork({
+	image, canvas, entrancePrefix, brightnessRange = { min: 5, max: 145 },
+	cellSize = 5, emphasizeInk = false, onReady, onResize,
+}: BackgroundArtworkOptions) {
+	const artwork = canvas.parentElement;
+	if (!artwork) {
+		throw new Error('The background artwork container is missing.');
+	}
+
+	const context = canvas.getContext('2d');
+	if (!context) {
+		throw new Error('The background artwork canvas is unavailable.');
+	}
+
+	const sourceCanvas = document.createElement('canvas');
+	const sourceContext = sourceCanvas.getContext('2d');
+	if (!sourceContext) {
+		throw new Error('The background artwork sampling canvas is unavailable.');
+	}
+
+	let sourcePixels: Uint8ClampedArray | undefined;
+	let detailPixels: Uint8ClampedArray | undefined;
+	let detailWidth = 0;
+	let binaryCache: HTMLCanvasElement | undefined;
+	let cachedTheme: string | undefined;
+	let binaryProgress = 0;
+	let targetBinaryProgress = 0;
+	let scrollFrame = 0;
+	let previousRenderTime: number | undefined;
+	const fullTransformationScrollRatio = 0.6;
+	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	const shouldAnimateEntrance =
+		!reducedMotion.matches &&
+		document.documentElement.classList.contains(`${entrancePrefix}--entrance`);
+	let entranceTimer: number | undefined;
+	let entranceFinished = false;
+	let entranceSequenceActive = shouldAnimateEntrance;
+	let artworkDissolveActive = false;
+	let artworkDissolveStartedAt: number | undefined;
+	let artworkDissolveFrom = 0;
+	const artworkDissolveDuration = 2400;
+
+	function finishEntrance(immediate = false) {
+		entranceFinished = true;
+		if (entranceTimer !== undefined) {
+			window.clearTimeout(entranceTimer);
+			entranceTimer = undefined;
+		}
+		if (immediate) {
+			document.documentElement.classList.add(`${entrancePrefix}--entrance-complete`);
+		}
+		document.documentElement.classList.remove(
+			`${entrancePrefix}--entrance`,
+			`${entrancePrefix}--art-visible`,
+			`${entrancePrefix}--revealing`,
+		);
+
+		if (immediate) {
+			entranceSequenceActive = false;
+			artworkDissolveActive = false;
+			artworkDissolveStartedAt = undefined;
+			targetBinaryProgress = getScrollTargetBinaryProgress();
+			binaryProgress = targetBinaryProgress;
+			previousRenderTime = undefined;
+			if (sourcePixels) {
+				const { width, height } = artwork.getBoundingClientRect();
+				renderArtwork(width, height);
+			}
+		}
+	}
+
+	function startEntranceReveal() {
+		if (!shouldAnimateEntrance || entranceFinished) {
+			return;
+		}
+
+		window.requestAnimationFrame(() => {
+			window.requestAnimationFrame(() => {
+				if (entranceFinished) {
+					return;
+				}
+
+				document.documentElement.classList.add(`${entrancePrefix}--art-visible`);
+				entranceTimer = window.setTimeout(() => {
+					if (entranceFinished) {
+						return;
+					}
+
+					document.documentElement.classList.add(`${entrancePrefix}--revealing`);
+					entranceSequenceActive = false;
+					artworkDissolveActive = Boolean(sourcePixels);
+					artworkDissolveStartedAt = undefined;
+					artworkDissolveFrom = binaryProgress;
+					scheduleScrollRender();
+					entranceTimer = window.setTimeout(finishEntrance, 2500);
+				}, 420);
+			});
+		});
+	}
+
+	window.addEventListener('pageshow', (event) => {
+		if (event.persisted) {
+			finishEntrance(true);
+		}
+	});
+
+	reducedMotion.addEventListener('change', (event) => {
+		if (event.matches) {
+			finishEntrance(true);
+		}
+	});
+
+	function resizeCanvas() {
+		const { width, height } = artwork.getBoundingClientRect();
+		if (!width || !height) {
+			return;
+		}
+
+		const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+		canvas.width = Math.round(width * pixelRatio);
+		canvas.height = Math.round(height * pixelRatio);
+		context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+		binaryCache = undefined;
+		if (emphasizeInk && sourcePixels) {
+			const sampleCanvas = document.createElement('canvas');
+			sampleCanvas.width = Math.ceil(width / cellSize);
+			sampleCanvas.height = Math.ceil(height / cellSize);
+			const sampleContext = sampleCanvas.getContext('2d');
+			if (!sampleContext) {
+				throw new Error('The background artwork detail canvas is unavailable.');
+			}
+			sampleContext.imageSmoothingQuality = 'high';
+			sampleContext.drawImage(sourceCanvas, 0, 0, sampleCanvas.width, sampleCanvas.height);
+			detailWidth = sampleCanvas.width;
+			detailPixels = sampleContext.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
+		}
+		renderArtwork(width, height);
+	}
+
+	function initializeArtwork() {
+		if (!image.naturalWidth || !image.naturalHeight) {
+			finishEntrance(true);
+			throw new Error('The background artwork image could not be loaded.');
+		}
+
+		sourceCanvas.width = image.naturalWidth;
+		sourceCanvas.height = image.naturalHeight;
+		sourceContext.drawImage(image, 0, 0);
+		sourcePixels = sourceContext.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height).data;
+
+		if (entranceSequenceActive) {
+			binaryProgress = 1;
+			targetBinaryProgress = 1;
+		}
+		resizeCanvas();
+		artwork.classList.add('binary-ready');
+		onReady?.();
+		startEntranceReveal();
+		new ResizeObserver(() => {
+			resizeCanvas();
+			scheduleScrollRender();
+		}).observe(artwork);
+		new MutationObserver(() => {
+			const { width, height } = artwork.getBoundingClientRect();
+			renderArtwork(width, height);
+		}).observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ['data-theme'],
+		});
+		window.addEventListener('scroll', scheduleScrollRender, { passive: true });
+		window.addEventListener(
+			'resize',
+			() => {
+				onResize?.();
+				scheduleScrollRender();
+			},
+			{ passive: true },
+		);
+		scheduleScrollRender();
+	}
+
+	function scheduleScrollRender() {
+		targetBinaryProgress = entranceSequenceActive ? 1 : getScrollTargetBinaryProgress();
+
+		if (!scrollFrame) {
+			scrollFrame = window.requestAnimationFrame(animateArtwork);
+		}
+	}
+
+	function getScrollTargetBinaryProgress() {
+		const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+		const scrollProgress = maxScroll > 0 ? window.scrollY / maxScroll : 0;
+		return Math.min(
+			1,
+			Math.max(0, scrollProgress / fullTransformationScrollRatio),
+		);
+	}
+
+	function animateArtwork(time: number) {
+		scrollFrame = 0;
+		if (!sourcePixels) {
+			return;
+		}
+
+		if (artworkDissolveActive) {
+			artworkDissolveStartedAt ??= time;
+			const progress = Math.min(1, (time - artworkDissolveStartedAt) / artworkDissolveDuration);
+			const easedProgress = progress * progress * (3 - 2 * progress);
+			binaryProgress =
+				artworkDissolveFrom + (targetBinaryProgress - artworkDissolveFrom) * easedProgress;
+
+			if (progress === 1) {
+				binaryProgress = targetBinaryProgress;
+				artworkDissolveActive = false;
+				artworkDissolveStartedAt = undefined;
+				previousRenderTime = undefined;
+			}
+		} else {
+			const elapsed =
+				previousRenderTime === undefined ? 16 : Math.min(time - previousRenderTime, 50);
+			const easing = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / 120);
+			binaryProgress += (targetBinaryProgress - binaryProgress) * easing;
+
+			if (Math.abs(targetBinaryProgress - binaryProgress) < 0.001) {
+				binaryProgress = targetBinaryProgress;
+				previousRenderTime = undefined;
+			} else {
+				previousRenderTime = time;
+			}
+		}
+
+		const { width, height } = artwork.getBoundingClientRect();
+		renderArtwork(width, height);
+
+		if (artworkDissolveActive || binaryProgress !== targetBinaryProgress) {
+			scrollFrame = window.requestAnimationFrame(animateArtwork);
+		}
+	}
+
+	function samplePixel(sourceX: number, sourceY: number) {
+		if (!sourcePixels) {
+			throw new Error('The background artwork image has not been initialized.');
+		}
+
+		const clampedX = Math.min(Math.max(sourceX, 0), image.naturalWidth - 1);
+		const clampedY = Math.min(Math.max(sourceY, 0), image.naturalHeight - 1);
+		const pixelIndex = (clampedY * image.naturalWidth + clampedX) * 4;
+
+		return {
+			brightness:
+				sourcePixels[pixelIndex] * 0.299 +
+				sourcePixels[pixelIndex + 1] * 0.587 +
+				sourcePixels[pixelIndex + 2] * 0.114,
+			alpha: sourcePixels[pixelIndex + 3] / 255,
+		};
+	}
+
+	function renderArtwork(width: number, height: number) {
+		if (!sourcePixels) {
+			return;
+		}
+
+		context.clearRect(0, 0, width, height);
+
+		if (binaryProgress < 1) {
+			context.globalAlpha = 1 - binaryProgress;
+			context.drawImage(sourceCanvas, 0, 0, width, height);
+		}
+
+		if (binaryProgress > 0) {
+			if (emphasizeInk) {
+				const theme = document.documentElement.dataset.theme;
+				if (!binaryCache || cachedTheme !== theme) {
+					binaryCache = document.createElement('canvas');
+					binaryCache.width = canvas.width;
+					binaryCache.height = canvas.height;
+					const cacheContext = binaryCache.getContext('2d');
+					if (!cacheContext) {
+						throw new Error('The background artwork binary canvas is unavailable.');
+					}
+					cacheContext.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+					drawBinary(cacheContext, width, height, 1);
+					cachedTheme = theme;
+				}
+				context.globalAlpha = binaryProgress;
+				context.drawImage(binaryCache, 0, 0, width, height);
+			} else {
+				drawBinary(context, width, height, binaryProgress);
+			}
+		}
+
+		context.globalAlpha = 1;
+	}
+
+	function drawBinary(target: CanvasRenderingContext2D, width: number, height: number, opacity: number) {
+		const isDarkTheme = document.documentElement.dataset.theme === 'dark';
+		target.font = `${cellSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+		target.textAlign = 'center';
+		target.textBaseline = 'middle';
+		const binaryInk = getComputedStyle(document.documentElement)
+			.getPropertyValue('--binary-ink')
+			.trim();
+		const lightBinaryGlyph = '#555555';
+
+		for (let y = cellSize / 2; y < height; y += cellSize) {
+			for (let x = cellSize / 2; x < width; x += cellSize) {
+				const sourceX = Math.floor((x / width) * image.naturalWidth);
+				const sourceY = Math.floor((y / height) * image.naturalHeight);
+				let { brightness, alpha } = samplePixel(sourceX, sourceY);
+				if (detailPixels) {
+					const index = (Math.floor(y / cellSize) * detailWidth + Math.floor(x / cellSize)) * 4;
+					brightness = detailPixels[index] * 0.299 + detailPixels[index + 1] * 0.587 + detailPixels[index + 2] * 0.114;
+					alpha = detailPixels[index + 3] / 255;
+				}
+				if (alpha < 0.02) continue;
+
+				let normalizedBrightness = Math.min(
+					1,
+					Math.max(0, (brightness - brightnessRange.min) / (brightnessRange.max - brightnessRange.min)),
+				);
+				if (emphasizeInk) {
+					// Preserve tonal variation in dark ink instead of clipping it to a solid patch.
+					normalizedBrightness = brightness < brightnessRange.min
+						? 0.2 * Math.max(0, brightness / brightnessRange.min * 2 - 1)
+						: 0.2 + 0.8 * normalizedBrightness;
+				}
+				const visibleTone = isDarkTheme ? normalizedBrightness : 1 - normalizedBrightness;
+				const contrastTone = emphasizeInk
+					? 1 - normalizedBrightness
+					: isDarkTheme
+						? Math.min(1, Math.max(0, (visibleTone - 0.04) / 0.92))
+						: Math.min(1, Math.abs(normalizedBrightness - 0.5) * 2);
+				const isBrightArea = normalizedBrightness > 0.5;
+				let glyph = isBrightArea ? '1' : '0';
+				if (emphasizeInk && !isBrightArea) {
+					glyph = (Math.floor(x / cellSize) + Math.floor(y / cellSize)) % 2 === 0 ? '0' : '1';
+				}
+				target.fillStyle = emphasizeInk || isDarkTheme || isBrightArea ? binaryInk : lightBinaryGlyph;
+				target.globalAlpha = opacity * alpha * (0.2 + 0.8 * contrastTone);
+				if (!isDarkTheme || emphasizeInk) {
+					target.lineWidth = emphasizeInk ? 0.3 : 0.5;
+					target.strokeStyle = emphasizeInk ? binaryInk : isBrightArea ? lightBinaryGlyph : binaryInk;
+					target.strokeText(glyph, x, y);
+				}
+				target.fillText(glyph, x, y);
+			}
+		}
+	}
+
+	if (image.complete) {
+		initializeArtwork();
+	} else {
+		image.addEventListener('load', initializeArtwork, { once: true });
+		image.addEventListener(
+			'error',
+			() => {
+				finishEntrance(true);
+				throw new Error('The background artwork image could not be loaded.');
+			},
+			{ once: true },
+		);
+	}
+}
