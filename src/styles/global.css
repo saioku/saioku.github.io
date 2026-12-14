@@ -809,6 +809,12 @@ html.blog-reader-open .reader-pages {
 	outline: none;
 }
 
+@media (max-width: 600px), (any-pointer: coarse) {
+	.comment-field {
+		font-size: 16px;
+	}
+}
+
 .comment-trap {
 	position: absolute;
 	left: -9999px;
