@@ -182,15 +182,11 @@ html.creating-page--entrance-complete .app-disclosure {
 	top: 0;
 	width: 200%;
 	height: 100%;
-	background: url("/Hands-transparent.png") center / cover no-repeat;
+	background: url("/Creation-of-Adam-binary-transparent.png") center / cover no-repeat;
 }
 
 :root:not([data-theme="dark"]) .hands-approach__image--left {
 	filter: brightness(0);
-}
-
-:root:not([data-theme="dark"]) .hands-approach__image {
-	background-image: url("/Hands-transparent-light.png");
 }
 
 .hands-approach__image--left {
