@@ -8,8 +8,8 @@ const isAboutPage = Astro.url.pathname.startsWith('/about');
 		<a class="wordmark hover-magnify" href="/" aria-label="saioku home">saioku<span>.</span></a>
 		<div class="header-actions">
 			<nav class="site-tabs" aria-label="Main navigation">
-				<a class="hover-magnify" href="/" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>Blog</a>
-				<a class="hover-magnify" href="/apps/" aria-current={isAppsPage ? 'page' : undefined}>Apps</a>
+				<a class="hover-magnify" href="/" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>Writing</a>
+				<a class="hover-magnify" href="/apps/" aria-current={isAppsPage ? 'page' : undefined}>Creating</a>
 				<a class="hover-magnify" href="/about/" aria-current={isAboutPage ? 'page' : undefined}>About</a>
 			</nav>
 			<button
