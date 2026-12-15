@@ -2,8 +2,12 @@ interface BackgroundArtworkOptions {
 	image: HTMLImageElement;
 	canvas: HTMLCanvasElement;
 	entrancePrefix: string;
+	animateEntrance?: boolean;
+	manageEntrance?: boolean;
 	brightnessRange?: { min: number; max: number };
+	backgroundCutoff?: number;
 	cellSize?: number;
+	glyphSize?: number;
 	emphasizeInk?: boolean;
 	onReady?: () => void;
 	onResize?: () => void;
@@ -11,7 +15,8 @@ interface BackgroundArtworkOptions {
 
 export function initBackgroundArtwork({
 	image, canvas, entrancePrefix, brightnessRange = { min: 5, max: 145 },
-	cellSize = 5, emphasizeInk = false, onReady, onResize,
+	backgroundCutoff, cellSize = 5, glyphSize = cellSize, emphasizeInk = false,
+	animateEntrance = true, manageEntrance = true, onReady, onResize,
 }: BackgroundArtworkOptions) {
 	const artwork = canvas.parentElement;
 	if (!artwork) {
@@ -41,9 +46,11 @@ export function initBackgroundArtwork({
 	const fullTransformationScrollRatio = 0.6;
 	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const shouldAnimateEntrance =
+		animateEntrance &&
 		!reducedMotion.matches &&
 		document.documentElement.classList.contains(`${entrancePrefix}--entrance`);
 	let entranceTimer: number | undefined;
+	let entranceObserver: MutationObserver | undefined;
 	let entranceFinished = false;
 	let entranceSequenceActive = shouldAnimateEntrance;
 	let artworkDissolveActive = false;
@@ -57,16 +64,20 @@ export function initBackgroundArtwork({
 			window.clearTimeout(entranceTimer);
 			entranceTimer = undefined;
 		}
-		if (immediate) {
+		if (immediate && animateEntrance && manageEntrance) {
 			document.documentElement.classList.add(`${entrancePrefix}--entrance-complete`);
 		}
-		document.documentElement.classList.remove(
-			`${entrancePrefix}--entrance`,
-			`${entrancePrefix}--art-visible`,
-			`${entrancePrefix}--revealing`,
-		);
+		if (animateEntrance && manageEntrance) {
+			document.documentElement.classList.remove(
+				`${entrancePrefix}--entrance`,
+				`${entrancePrefix}--art-visible`,
+				`${entrancePrefix}--revealing`,
+			);
+		}
 
 		if (immediate) {
+			entranceObserver?.disconnect();
+			entranceObserver = undefined;
 			entranceSequenceActive = false;
 			artworkDissolveActive = false;
 			artworkDissolveStartedAt = undefined;
@@ -81,7 +92,7 @@ export function initBackgroundArtwork({
 	}
 
 	function startEntranceReveal() {
-		if (!shouldAnimateEntrance || entranceFinished) {
+		if (!shouldAnimateEntrance || !manageEntrance || entranceFinished) {
 			return;
 		}
 
@@ -106,6 +117,35 @@ export function initBackgroundArtwork({
 					entranceTimer = window.setTimeout(finishEntrance, 2500);
 				}, 420);
 			});
+		});
+	}
+
+	function syncEntranceParticipant() {
+		if (!shouldAnimateEntrance || manageEntrance || entranceFinished) {
+			return;
+		}
+
+		const root = document.documentElement;
+		if (root.classList.contains(`${entrancePrefix}--revealing`)) {
+			if (!sourcePixels || !entranceSequenceActive) {
+				return;
+			}
+
+			entranceSequenceActive = false;
+			artworkDissolveActive = true;
+			artworkDissolveStartedAt = undefined;
+			artworkDissolveFrom = binaryProgress;
+			scheduleScrollRender();
+		} else if (!root.classList.contains(`${entrancePrefix}--entrance`)) {
+			finishEntrance(true);
+		}
+	}
+
+	if (shouldAnimateEntrance && !manageEntrance) {
+		entranceObserver = new MutationObserver(syncEntranceParticipant);
+		entranceObserver.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ['class'],
 		});
 	}
 
@@ -167,6 +207,7 @@ export function initBackgroundArtwork({
 		artwork.classList.add('binary-ready');
 		onReady?.();
 		startEntranceReveal();
+		syncEntranceParticipant();
 		new ResizeObserver(() => {
 			resizeCanvas();
 			scheduleScrollRender();
@@ -305,7 +346,7 @@ export function initBackgroundArtwork({
 
 	function drawBinary(target: CanvasRenderingContext2D, width: number, height: number, opacity: number) {
 		const isDarkTheme = document.documentElement.dataset.theme === 'dark';
-		target.font = `${cellSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+		target.font = `${emphasizeInk ? '700 ' : ''}${glyphSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
 		target.textAlign = 'center';
 		target.textBaseline = 'middle';
 		const binaryInk = getComputedStyle(document.documentElement)
@@ -324,6 +365,7 @@ export function initBackgroundArtwork({
 					alpha = detailPixels[index + 3] / 255;
 				}
 				if (alpha < 0.02) continue;
+				if (backgroundCutoff !== undefined && brightness >= backgroundCutoff) continue;
 
 				let normalizedBrightness = Math.min(
 					1,
@@ -347,9 +389,10 @@ export function initBackgroundArtwork({
 					glyph = (Math.floor(x / cellSize) + Math.floor(y / cellSize)) % 2 === 0 ? '0' : '1';
 				}
 				target.fillStyle = emphasizeInk || isDarkTheme || isBrightArea ? binaryInk : lightBinaryGlyph;
-				target.globalAlpha = opacity * alpha * (0.2 + 0.8 * contrastTone);
+				target.globalAlpha =
+					opacity * alpha * (emphasizeInk ? 0.32 + 0.68 * contrastTone : 0.2 + 0.8 * contrastTone);
 				if (!isDarkTheme || emphasizeInk) {
-					target.lineWidth = emphasizeInk ? 0.3 : 0.5;
+					target.lineWidth = emphasizeInk ? 0.4 : 0.5;
 					target.strokeStyle = emphasizeInk ? binaryInk : isBrightArea ? lightBinaryGlyph : binaryInk;
 					target.strokeText(glyph, x, y);
 				}

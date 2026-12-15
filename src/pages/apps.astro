@@ -5,6 +5,58 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 <SiteLayout title="saioku" description="Small tools and experiments by saioku.">
 	<div class="creating-feed">
 		<div class="artwork-background" aria-hidden="true">
+			<svg class="artwork-mask-definitions">
+				<defs>
+					<filter
+						id="paper-edge-soften"
+						x="-0.02"
+						y="-0.02"
+						width="1.04"
+						height="1.04"
+						filterUnits="objectBoundingBox"
+						primitiveUnits="objectBoundingBox"
+					>
+						<feGaussianBlur stdDeviation="0.004" />
+					</filter>
+					<mask
+						id="leonardo-paper-edge-mask"
+						maskUnits="objectBoundingBox"
+						maskContentUnits="objectBoundingBox"
+						mask-type="alpha"
+						x="-0.02"
+						y="-0.02"
+						width="1.04"
+						height="1.04"
+					>
+						<path
+							d="M .02 .02 C .14 .005 .28 .035 .42 .015 S .79 .035 .98 .02 C .965 .17 .995 .29 .97 .44 S .99 .76 .98 .98 C .8 .965 .67 .99 .5 .975 S .18 1 .02 .98 C .035 .82 .005 .68 .025 .49 S .005 .2 .02 .02 Z"
+							fill="white"
+							filter="url(#paper-edge-soften)"
+						/>
+					</mask>
+					<mask
+						id="air-screw-paper-edge-mask"
+						maskUnits="objectBoundingBox"
+						maskContentUnits="objectBoundingBox"
+						mask-type="alpha"
+						x="-0.02"
+						y="-0.02"
+						width="1.04"
+						height="1.04"
+					>
+						<path
+							d="M .03 .035 C .18 .055 .31 .01 .48 .03 S .8 .01 .96 .035 C .94 .17 .975 .29 .94 .43 S .98 .65 .945 .8 S .975 .92 .94 .97 C .79 .95 .64 .985 .48 .95 S .17 .99 .03 .97 C .05 .82 .015 .68 .04 .5 S .01 .2 .03 .035 Z"
+							fill="white"
+							filter="url(#paper-edge-soften)"
+						/>
+					</mask>
+				</defs>
+			</svg>
+			<svg class="creation-flight-path" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+				<path d="M 170 700 C 320 820 360 260 500 390 S 690 650 880 510" />
+				<circle cx="170" cy="700" r="7" />
+				<circle cx="880" cy="510" r="7" />
+			</svg>
 			<div class="artwork-layer leonardo-artwork">
 				<img
 					id="leonardo-image"
@@ -13,6 +65,10 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 					draggable="false"
 				/>
 				<canvas id="leonardo-binary"></canvas>
+			</div>
+			<div class="artwork-layer air-screw-artwork">
+				<img id="air-screw-image" src="/Air screw.jpg" alt="" draggable="false" />
+				<canvas id="air-screw-binary"></canvas>
 			</div>
 		</div>
 		<details class="app-disclosure">
@@ -47,15 +103,30 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 
 	const image = document.querySelector<HTMLImageElement>('#leonardo-image');
 	const canvas = document.querySelector<HTMLCanvasElement>('#leonardo-binary');
-	if (!image || !canvas) {
+	const airScrewImage = document.querySelector<HTMLImageElement>('#air-screw-image');
+	const airScrewCanvas = document.querySelector<HTMLCanvasElement>('#air-screw-binary');
+	if (!image || !canvas || !airScrewImage || !airScrewCanvas) {
 		throw new Error('The Creating page is missing its background artwork.');
 	}
 	initBackgroundArtwork({
 		image,
 		canvas,
 		entrancePrefix: 'creating-page',
-		brightnessRange: { min: 140, max: 215 },
-		cellSize: 3,
+		brightnessRange: { min: 80, max: 180 },
+		backgroundCutoff: 185,
+		cellSize: 2,
+		glyphSize: 4,
+		emphasizeInk: true,
+	});
+	initBackgroundArtwork({
+		image: airScrewImage,
+		canvas: airScrewCanvas,
+		entrancePrefix: 'creating-page',
+		manageEntrance: false,
+		brightnessRange: { min: 70, max: 150 },
+		backgroundCutoff: 150,
+		cellSize: 2,
+		glyphSize: 4,
 		emphasizeInk: true,
 	});
 
