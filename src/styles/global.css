@@ -613,7 +613,8 @@ html.blog-page--entrance.blog-page--revealing .blog-posts {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.hover-magnify {
+	.hover-magnify,
+	.app-disclosure.hover-magnify {
 		transition: none;
 	}
 
@@ -1194,7 +1195,7 @@ html.blog-reader-open .reader-pages {
 	border: 1px solid var(--line);
 	border-radius: 12px;
 	background: var(--card-bg);
-	transition: background-color 220ms ease, border-color 220ms ease, opacity var(--entrance-reveal-duration) ease-in-out;
+	transition: transform 180ms ease, background-color 220ms ease, border-color 220ms ease, opacity var(--entrance-reveal-duration) ease-in-out;
 }
 
 html.creating-page--entrance .app-disclosure {
@@ -1214,7 +1215,7 @@ html.creating-page--entrance.creating-page--revealing .app-disclosure {
 	padding: 28px 32px;
 	cursor: pointer;
 	list-style: none;
-	transition: background-color 220ms ease, transform 180ms ease;
+	transition: background-color 220ms ease;
 }
 
 .app-disclosure summary::-webkit-details-marker {
