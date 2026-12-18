@@ -46,6 +46,9 @@ export function initBackgroundArtwork({
 	let softEdgeMask: HTMLCanvasElement | undefined;
 	let softEdgeMaskPixels: Uint8ClampedArray | undefined;
 	let cachedTheme: string | undefined;
+	let artworkWidth = 0;
+	let artworkHeight = 0;
+	let binaryWarmupPending = false;
 	let binaryProgress = 0;
 	let targetBinaryProgress = 0;
 	let scrollFrame = 0;
@@ -92,8 +95,7 @@ export function initBackgroundArtwork({
 			binaryProgress = targetBinaryProgress;
 			previousRenderTime = undefined;
 			if (sourcePixels) {
-				const { width, height } = artwork.getBoundingClientRect();
-				renderArtwork(width, height);
+				renderArtwork(artworkWidth, artworkHeight);
 			}
 		}
 	}
@@ -175,8 +177,15 @@ export function initBackgroundArtwork({
 		}
 
 		const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-		canvas.width = Math.round(width * pixelRatio);
-		canvas.height = Math.round(height * pixelRatio);
+		const pixelWidth = Math.round(width * pixelRatio);
+		const pixelHeight = Math.round(height * pixelRatio);
+		if (width === artworkWidth && height === artworkHeight && canvas.width === pixelWidth && canvas.height === pixelHeight) {
+			return;
+		}
+		artworkWidth = width;
+		artworkHeight = height;
+		canvas.width = pixelWidth;
+		canvas.height = pixelHeight;
 		context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 		binaryCache = undefined;
 		inkCache = undefined;
@@ -224,8 +233,7 @@ export function initBackgroundArtwork({
 			scheduleScrollRender();
 		}).observe(artwork);
 		new MutationObserver(() => {
-			const { width, height } = artwork.getBoundingClientRect();
-			renderArtwork(width, height);
+			renderArtwork(artworkWidth, artworkHeight);
 		}).observe(document.documentElement, {
 			attributes: true,
 			attributeFilter: ['data-theme'],
@@ -245,7 +253,7 @@ export function initBackgroundArtwork({
 	function scheduleScrollRender() {
 		targetBinaryProgress = entranceSequenceActive ? 1 : getScrollTargetBinaryProgress();
 
-		if (!scrollFrame) {
+		if (!scrollFrame && (artworkDissolveActive || binaryProgress !== targetBinaryProgress)) {
 			scrollFrame = window.requestAnimationFrame(animateArtwork);
 		}
 	}
@@ -292,8 +300,7 @@ export function initBackgroundArtwork({
 			}
 		}
 
-		const { width, height } = artwork.getBoundingClientRect();
-		renderArtwork(width, height);
+		renderArtwork(artworkWidth, artworkHeight);
 
 		if (artworkDissolveActive || binaryProgress !== targetBinaryProgress) {
 			scrollFrame = window.requestAnimationFrame(animateArtwork);
@@ -333,8 +340,41 @@ export function initBackgroundArtwork({
 		return softEdgeMask;
 	}
 
+	function getBinaryCache(width: number, height: number) {
+		if (!binaryCache) {
+			binaryCache = document.createElement('canvas');
+			binaryCache.width = canvas.width;
+			binaryCache.height = canvas.height;
+			const cacheContext = binaryCache.getContext('2d');
+			if (!cacheContext) {
+				throw new Error('The background artwork binary canvas is unavailable.');
+			}
+			cacheContext.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+			drawBinary(cacheContext, width, height, 1);
+		}
+		return binaryCache;
+	}
+
+	function scheduleBinaryWarmup() {
+		if (binaryCache || binaryWarmupPending || !artworkWidth || !artworkHeight) {
+			return;
+		}
+		binaryWarmupPending = true;
+		const warmup = () => {
+			binaryWarmupPending = false;
+			if (cachedTheme === document.documentElement.dataset.theme) {
+				getBinaryCache(artworkWidth, artworkHeight);
+			}
+		};
+		if (typeof window.requestIdleCallback === 'function') {
+			window.requestIdleCallback(warmup);
+		} else {
+			window.setTimeout(warmup, 0);
+		}
+	}
+
 	function renderArtwork(width: number, height: number) {
-		if (!sourcePixels) {
+		if (!sourcePixels || !width || !height) {
 			return;
 		}
 
@@ -386,26 +426,12 @@ export function initBackgroundArtwork({
 		}
 
 		if (binaryProgress > 0) {
-			if (emphasizeInk) {
-				if (!binaryCache) {
-					binaryCache = document.createElement('canvas');
-					binaryCache.width = canvas.width;
-					binaryCache.height = canvas.height;
-					const cacheContext = binaryCache.getContext('2d');
-					if (!cacheContext) {
-						throw new Error('The background artwork binary canvas is unavailable.');
-					}
-					cacheContext.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-					drawBinary(cacheContext, width, height, 1);
-				}
-				context.globalAlpha = binaryProgress;
-				context.drawImage(binaryCache, 0, 0, width, height);
-			} else {
-				drawBinary(context, width, height, binaryProgress);
-			}
+			context.globalAlpha = binaryProgress;
+			context.drawImage(getBinaryCache(width, height), 0, 0, width, height);
 		}
 
 		context.globalAlpha = 1;
+		scheduleBinaryWarmup();
 	}
 
 	function drawBinary(target: CanvasRenderingContext2D, width: number, height: number, opacity: number) {
