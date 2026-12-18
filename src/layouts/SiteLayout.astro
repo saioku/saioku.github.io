@@ -103,6 +103,21 @@ const { title, description } = Astro.props;
 					document.documentElement.classList.add('about-page--entrance');
 				}
 			}
+
+			let headerWasShown = true;
+			try {
+				headerWasShown = sessionStorage.getItem('saioku-header-entrance-seen') === 'true';
+				sessionStorage.setItem('saioku-header-entrance-seen', 'true');
+			} catch (error) {
+				console.error('Unable to track header entrance visits.', error);
+			}
+
+			if (
+				(!headerWasShown || navigationEntry?.type === 'reload') &&
+				navigationEntry?.type !== 'back_forward'
+			) {
+				document.documentElement.classList.add('header--entrance');
+			}
 		</script>
 	</head>
 	<body class={Astro.url.pathname.startsWith('/about') ? 'about-page' : undefined}>

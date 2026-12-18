@@ -39,7 +39,7 @@ export function initBackgroundArtwork({
 	let sourcePixels: Uint8ClampedArray | undefined;
 	let detailPixels: Uint8ClampedArray | undefined;
 	let detailWidth = 0;
-	const detailScale = inkColorProperty ? 2 : 1;
+	const detailScale = inkColorProperty ? 4 : 1;
 	let binaryCache: HTMLCanvasElement | undefined;
 	let inkCache: HTMLCanvasElement | undefined;
 	let softEdgeCache: HTMLCanvasElement | undefined;
@@ -421,8 +421,8 @@ export function initBackgroundArtwork({
 		target.font = `${emphasizeInk && !inkColorProperty ? '700 ' : ''}${glyphSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
 		target.textAlign = 'center';
 		target.textBaseline = 'middle';
-		const binaryInk = getComputedStyle(inkColorProperty ? artwork : document.documentElement)
-			.getPropertyValue(inkColorProperty ?? '--binary-ink')
+		const binaryInk = getComputedStyle(artwork)
+			.getPropertyValue('--binary-ink')
 			.trim();
 		const lightBinaryGlyph = '#555555';
 
@@ -449,7 +449,7 @@ export function initBackgroundArtwork({
 							}
 						}
 						const averageAlpha = totalAlpha / (detailScale * detailScale);
-						alpha = Math.pow(Math.max(0, (0.65 * maxAlpha + 0.35 * averageAlpha - 0.035) / 0.965), 0.8);
+						alpha = Math.pow(Math.max(0, (0.15 * maxAlpha + 0.85 * averageAlpha - 0.01) / 0.99), 0.9);
 					}
 				}
 				if (edgeMask && softEdgeMaskPixels) {

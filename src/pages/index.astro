@@ -150,6 +150,8 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 		if (postsHeight + headerHeight * 2 <= window.innerHeight) {
 			blogFeed.classList.add('blog-feed--compact');
 			siteMain.classList.add('site-main--compact-blog');
+			const compactPostsHeight = blogPosts.getBoundingClientRect().height;
+			blogFeed.style.setProperty('--blog-compact-top', `${(window.innerHeight - compactPostsHeight) / 2}px`);
 			return;
 		}
 

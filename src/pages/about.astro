@@ -12,59 +12,61 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 		</div>
 	</div>
 
-	<section class="about-intro" aria-label="About Sai">
-		<p>I'm Sai, an engineer who wants to build thoughtful things.</p>
-	</section>
+	<div class="about-content">
+		<section class="about-intro" aria-label="About Sai">
+			<p>I'm Sai, an engineer who wants to build thoughtful things.</p>
+		</section>
 
-	<section class="contributions-card" aria-labelledby="contributions-title">
-		<header class="contributions-heading">
-			<div>
-				<p>GITHUB</p>
-			</div>
-			<a class="hover-magnify" href="https://github.com/saioku" target="_blank" rel="noreferrer">
-				<span aria-hidden="true">↗</span>
-			</a>
-		</header>
+		<section class="contributions-card" aria-labelledby="contributions-title">
+			<header class="contributions-heading">
+				<div>
+					<p>GITHUB</p>
+				</div>
+				<a class="hover-magnify" href="https://github.com/saioku" target="_blank" rel="noreferrer">
+					<span aria-hidden="true">↗</span>
+				</a>
+			</header>
 
-		<p class="contribution-summary" id="contribution-summary" aria-live="polite">
-			Loading contribution activity…
-		</p>
+			<p class="contribution-summary" id="contribution-summary" aria-live="polite">
+				Loading contribution activity…
+			</p>
 
-		<div
-			class="calendar-scroll"
-			id="calendar-scroll"
-			role="region"
-			aria-label="GitHub contributions calendar"
-			tabindex="0"
-			aria-busy="true"
-		>
-			<div class="calendar-content">
-				<div class="calendar-months" id="calendar-months" aria-hidden="true"></div>
-				<div class="calendar-body">
-					<div class="calendar-weekdays" aria-hidden="true">
-						<span></span>
-						<span>Mon</span>
-						<span></span>
-						<span>Wed</span>
-						<span></span>
-						<span>Fri</span>
-						<span></span>
+			<div
+				class="calendar-scroll"
+				id="calendar-scroll"
+				role="region"
+				aria-label="GitHub contributions calendar"
+				tabindex="0"
+				aria-busy="true"
+			>
+				<div class="calendar-content">
+					<div class="calendar-months" id="calendar-months" aria-hidden="true"></div>
+					<div class="calendar-body">
+						<div class="calendar-weekdays" aria-hidden="true">
+							<span></span>
+							<span>Mon</span>
+							<span></span>
+							<span>Wed</span>
+							<span></span>
+							<span>Fri</span>
+							<span></span>
+						</div>
+						<div class="contribution-grid" id="contribution-grid" role="img"></div>
 					</div>
-					<div class="contribution-grid" id="contribution-grid" role="img"></div>
 				</div>
 			</div>
-		</div>
 
-		<div class="calendar-legend" aria-label="Contribution levels">
-			<span>Less</span>
-			<span class="contribution-cell" data-level="0" aria-hidden="true"></span>
-			<span class="contribution-cell" data-level="1" aria-hidden="true"></span>
-			<span class="contribution-cell" data-level="2" aria-hidden="true"></span>
-			<span class="contribution-cell" data-level="3" aria-hidden="true"></span>
-			<span class="contribution-cell" data-level="4" aria-hidden="true"></span>
-			<span>More</span>
-		</div>
-	</section>
+			<div class="calendar-legend" aria-label="Contribution levels">
+				<span>Less</span>
+				<span class="contribution-cell" data-level="0" aria-hidden="true"></span>
+				<span class="contribution-cell" data-level="1" aria-hidden="true"></span>
+				<span class="contribution-cell" data-level="2" aria-hidden="true"></span>
+				<span class="contribution-cell" data-level="3" aria-hidden="true"></span>
+				<span class="contribution-cell" data-level="4" aria-hidden="true"></span>
+				<span>More</span>
+			</div>
+		</section>
+	</div>
 </SiteLayout>
 
 <script>
