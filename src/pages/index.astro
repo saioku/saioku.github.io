@@ -140,7 +140,14 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 		blogPosts.style.paddingBottom = `${basePadding + targetScroll - maxScroll}px`;
 	}
 
-	function updateBlogLayout() {
+	function updateBlogLayout(mobileHeightOnly = false) {
+		if (mobileHeightOnly && blogFeed.classList.contains('blog-feed--compact')) {
+			const { top, bottom } = blogPosts.getBoundingClientRect();
+			if (top >= 0 && bottom <= window.innerHeight) {
+				return;
+			}
+		}
+
 		blogFeed.classList.remove('blog-feed--compact');
 		siteMain.classList.remove('site-main--compact-blog');
 		blogPosts.style.paddingBottom = '0px';

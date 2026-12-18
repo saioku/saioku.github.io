@@ -12,7 +12,7 @@ interface BackgroundArtworkOptions {
 	inkColorProperty?: string;
 	lightEdgeBlur?: number;
 	onReady?: () => void;
-	onResize?: () => void;
+	onResize?: (mobileHeightOnly?: boolean) => void;
 }
 
 export function initBackgroundArtwork({
@@ -49,8 +49,13 @@ export function initBackgroundArtwork({
 	let artworkWidth = 0;
 	let artworkHeight = 0;
 	let binaryWarmupPending = false;
+	let viewportWidth = window.innerWidth;
+	let viewportHeight = window.innerHeight;
+	let mobileResizeTimer: number | undefined;
+	const coarsePointer = window.matchMedia('(hover: none) and (pointer: coarse)');
 	let binaryProgress = 0;
 	let targetBinaryProgress = 0;
+	let targetNeedsUpdate = false;
 	let scrollFrame = 0;
 	let previousRenderTime: number | undefined;
 	const fullTransformationScrollRatio = 0.6;
@@ -218,6 +223,8 @@ export function initBackgroundArtwork({
 		sourceCanvas.height = image.naturalHeight;
 		sourceContext.drawImage(image, 0, 0);
 		sourcePixels = sourceContext.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height).data;
+		viewportWidth = window.innerWidth;
+		viewportHeight = window.innerHeight;
 
 		if (entranceSequenceActive) {
 			binaryProgress = 1;
@@ -229,8 +236,10 @@ export function initBackgroundArtwork({
 		startEntranceReveal();
 		syncEntranceParticipant();
 		new ResizeObserver(() => {
-			resizeCanvas();
-			scheduleScrollRender();
+			if (!deferMobileHeightResize()) {
+				resizeCanvas();
+				scheduleScrollRender();
+			}
 		}).observe(artwork);
 		new MutationObserver(() => {
 			renderArtwork(artworkWidth, artworkHeight);
@@ -242,7 +251,18 @@ export function initBackgroundArtwork({
 		window.addEventListener(
 			'resize',
 			() => {
-				onResize?.();
+				if (!deferMobileHeightResize()) {
+					const hadMobileResize = mobileResizeTimer !== undefined;
+					window.clearTimeout(mobileResizeTimer);
+					mobileResizeTimer = undefined;
+					viewportWidth = window.innerWidth;
+					viewportHeight = window.innerHeight;
+					if (hadMobileResize) {
+						resizeCanvas();
+						scheduleBinaryWarmup();
+					}
+					onResize?.();
+				}
 				scheduleScrollRender();
 			},
 			{ passive: true },
@@ -250,7 +270,34 @@ export function initBackgroundArtwork({
 		scheduleScrollRender();
 	}
 
+	function deferMobileHeightResize() {
+		if (!coarsePointer.matches || window.innerWidth !== viewportWidth || window.innerHeight === viewportHeight) {
+			return false;
+		}
+
+		// Browser chrome can resize the mobile viewport repeatedly during a scroll.
+		window.clearTimeout(mobileResizeTimer);
+		mobileResizeTimer = window.setTimeout(() => {
+			mobileResizeTimer = undefined;
+			viewportWidth = window.innerWidth;
+			viewportHeight = window.innerHeight;
+			resizeCanvas();
+			onResize?.(true);
+			scheduleBinaryWarmup();
+			scheduleScrollRender();
+		}, 180);
+		return true;
+	}
+
 	function scheduleScrollRender() {
+		if (coarsePointer.matches) {
+			targetNeedsUpdate = true;
+			if (!scrollFrame) {
+				scrollFrame = window.requestAnimationFrame(animateArtwork);
+			}
+			return;
+		}
+
 		targetBinaryProgress = entranceSequenceActive ? 1 : getScrollTargetBinaryProgress();
 
 		if (!scrollFrame && (artworkDissolveActive || binaryProgress !== targetBinaryProgress)) {
@@ -271,6 +318,15 @@ export function initBackgroundArtwork({
 		scrollFrame = 0;
 		if (!sourcePixels) {
 			return;
+		}
+
+		if (targetNeedsUpdate) {
+			targetNeedsUpdate = false;
+			targetBinaryProgress = entranceSequenceActive ? 1 : getScrollTargetBinaryProgress();
+			if (!artworkDissolveActive && binaryProgress === targetBinaryProgress) {
+				previousRenderTime = undefined;
+				return;
+			}
 		}
 
 		if (artworkDissolveActive) {
@@ -356,13 +412,13 @@ export function initBackgroundArtwork({
 	}
 
 	function scheduleBinaryWarmup() {
-		if (binaryCache || binaryWarmupPending || !artworkWidth || !artworkHeight) {
+		if (binaryCache || binaryWarmupPending || mobileResizeTimer !== undefined || !artworkWidth || !artworkHeight) {
 			return;
 		}
 		binaryWarmupPending = true;
 		const warmup = () => {
 			binaryWarmupPending = false;
-			if (cachedTheme === document.documentElement.dataset.theme) {
+			if (mobileResizeTimer === undefined && cachedTheme === document.documentElement.dataset.theme) {
 				getBinaryCache(artworkWidth, artworkHeight);
 			}
 		};
