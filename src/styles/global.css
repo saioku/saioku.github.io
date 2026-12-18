@@ -14,7 +14,7 @@
 	--muted: #898981;
 	--line: #e4e2da;
 	--paper: #f6f5f1;
-	--card-bg: rgba(255, 255, 255, 0.5);
+	--card-bg: rgba(255, 255, 255, 0.3);
 	--control-hover-bg: rgba(255, 255, 255, 0.76);
 	--hands-opacity-start: 0.41616;
 	--hands-opacity-end: 0.16581375;
@@ -37,7 +37,7 @@
 	--muted: #a3a69e;
 	--line: #292a29;
 	--paper: #101110;
-	--card-bg: rgba(20, 21, 20, 0.46);
+	--card-bg: rgba(20, 21, 20, 0.45);
 	--control-hover-bg: rgba(20, 21, 20, 0.46);
 	--hands-opacity-start: 0.576;
 	--hands-opacity-end: 0.2295;
@@ -64,6 +64,7 @@ html::-webkit-scrollbar {
 }
 
 body {
+	isolation: isolate;
 	min-width: 320px;
 	min-height: 100vh;
 	margin: 0;
@@ -72,12 +73,19 @@ body {
 	transition: background-color 220ms ease, color 220ms ease;
 }
 
-:root:not([data-theme="dark"]) body,
+:root:not([data-theme="dark"]) body::before {
+	position: fixed;
+	z-index: -1;
+	inset: 0;
+	content: "";
+	pointer-events: none;
+}
+
+:root:not([data-theme="dark"]) body::before,
 :root:not([data-theme="dark"]) .reader {
 	background-image:
 		linear-gradient(rgb(246 245 241 / 89.92%), rgb(246 245 241 / 89.92%)),
 		url("/creating/parchment.webp");
-	background-attachment: fixed;
 	background-blend-mode: normal, multiply;
 	background-size: auto, 800px 800px;
 }
@@ -338,10 +346,16 @@ a {
 }
 
 .site-main {
+	--site-main-top-padding: clamp(64px, 11vh, 112px);
 	--site-main-bottom-padding: 80px;
 	width: min(900px, calc(100% - 48px));
 	margin: 0 auto;
-	padding: clamp(64px, 11vh, 112px) 0 var(--site-main-bottom-padding);
+	padding: var(--site-main-top-padding) 0 var(--site-main-bottom-padding);
+}
+
+.about-page .site-main {
+	min-height: calc(100vh + var(--site-main-top-padding));
+	min-height: calc(100dvh + var(--site-main-top-padding));
 }
 
 .site-main.site-main--compact-blog {
@@ -367,7 +381,7 @@ p {
 .blog-card {
 	display: grid;
 	min-height: 150px;
-	grid-template-columns: 58px 1fr auto;
+	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 24px;
 	border: 1px solid var(--line);
@@ -375,14 +389,6 @@ p {
 	padding: 28px 32px;
 	background: var(--card-bg);
 	transition: background-color 220ms ease, border-color 220ms ease;
-}
-
-.blog-number {
-	align-self: start;
-	margin: 5px 0 0;
-	color: var(--muted);
-	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-	font-size: 12px;
 }
 
 .blog-card h2 {
@@ -1222,7 +1228,6 @@ html.blog-reader-open .reader-pages {
 	--contributions-text: color-mix(in srgb, var(--text) 60%, black);
 	--contributions-muted: color-mix(in srgb, var(--muted) 60%, black);
 	border-color: color-mix(in srgb, var(--line) 65%, transparent);
-	background: color-mix(in srgb, var(--card-bg) 65%, transparent);
 	color: var(--contributions-text);
 }
 
@@ -1246,14 +1251,6 @@ html.blog-reader-open .reader-pages {
 	border-radius: 12px;
 	background: var(--card-bg);
 	transition: transform 180ms ease, background-color 220ms ease, border-color 220ms ease, opacity var(--entrance-reveal-duration) ease-in-out;
-}
-
-:root:not([data-theme="dark"]) .creating-feed .app-disclosure {
-	background: rgba(255, 255, 255, 0.22);
-}
-
-:root[data-theme="dark"] .creating-feed .app-disclosure {
-	background: rgba(20, 21, 20, 0.18);
 }
 
 html.creating-page--entrance .app-disclosure {
@@ -1389,7 +1386,7 @@ html.creating-page--entrance.creating-page--revealing .app-disclosure {
 	}
 
 	.site-main {
-		padding-top: 68px;
+		--site-main-top-padding: 68px;
 	}
 
 	.about-intro {
@@ -1409,7 +1406,6 @@ html.creating-page--entrance.creating-page--revealing .app-disclosure {
 
 	.blog-card {
 		min-height: 132px;
-		grid-template-columns: 32px 1fr auto;
 		gap: 14px;
 		padding: 22px 18px;
 	}
