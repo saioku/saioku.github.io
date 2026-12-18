@@ -9,6 +9,7 @@ interface BackgroundArtworkOptions {
 	cellSize?: number;
 	glyphSize?: number;
 	emphasizeInk?: boolean;
+	inkColorProperty?: string;
 	onReady?: () => void;
 	onResize?: () => void;
 }
@@ -16,7 +17,7 @@ interface BackgroundArtworkOptions {
 export function initBackgroundArtwork({
 	image, canvas, entrancePrefix, brightnessRange = { min: 5, max: 145 },
 	backgroundCutoff, cellSize = 5, glyphSize = cellSize, emphasizeInk = false,
-	animateEntrance = true, manageEntrance = true, onReady, onResize,
+	animateEntrance = true, manageEntrance = true, inkColorProperty, onReady, onResize,
 }: BackgroundArtworkOptions) {
 	const artwork = canvas.parentElement;
 	if (!artwork) {
@@ -37,7 +38,9 @@ export function initBackgroundArtwork({
 	let sourcePixels: Uint8ClampedArray | undefined;
 	let detailPixels: Uint8ClampedArray | undefined;
 	let detailWidth = 0;
+	const detailScale = inkColorProperty ? 2 : 1;
 	let binaryCache: HTMLCanvasElement | undefined;
+	let inkCache: HTMLCanvasElement | undefined;
 	let cachedTheme: string | undefined;
 	let binaryProgress = 0;
 	let targetBinaryProgress = 0;
@@ -172,10 +175,11 @@ export function initBackgroundArtwork({
 		canvas.height = Math.round(height * pixelRatio);
 		context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 		binaryCache = undefined;
+		inkCache = undefined;
 		if (emphasizeInk && sourcePixels) {
 			const sampleCanvas = document.createElement('canvas');
-			sampleCanvas.width = Math.ceil(width / cellSize);
-			sampleCanvas.height = Math.ceil(height / cellSize);
+			sampleCanvas.width = Math.ceil(width / cellSize) * detailScale;
+			sampleCanvas.height = Math.ceil(height / cellSize) * detailScale;
 			const sampleContext = sampleCanvas.getContext('2d');
 			if (!sampleContext) {
 				throw new Error('The background artwork detail canvas is unavailable.');
@@ -314,15 +318,38 @@ export function initBackgroundArtwork({
 
 		context.clearRect(0, 0, width, height);
 
+		const theme = document.documentElement.dataset.theme;
+		if (cachedTheme !== theme) {
+			binaryCache = undefined;
+			inkCache = undefined;
+			cachedTheme = theme;
+		}
+
 		if (binaryProgress < 1) {
 			context.globalAlpha = 1 - binaryProgress;
-			context.drawImage(sourceCanvas, 0, 0, width, height);
+			if (inkColorProperty) {
+				if (!inkCache) {
+					inkCache = document.createElement('canvas');
+					inkCache.width = canvas.width;
+					inkCache.height = canvas.height;
+					const inkContext = inkCache.getContext('2d');
+					if (!inkContext) {
+						throw new Error('The background artwork ink canvas is unavailable.');
+					}
+					inkContext.drawImage(sourceCanvas, 0, 0, inkCache.width, inkCache.height);
+					inkContext.globalCompositeOperation = 'source-in';
+					inkContext.fillStyle = getComputedStyle(artwork).getPropertyValue(inkColorProperty).trim();
+					inkContext.fillRect(0, 0, inkCache.width, inkCache.height);
+				}
+				context.drawImage(inkCache, 0, 0, width, height);
+			} else {
+				context.drawImage(sourceCanvas, 0, 0, width, height);
+			}
 		}
 
 		if (binaryProgress > 0) {
 			if (emphasizeInk) {
-				const theme = document.documentElement.dataset.theme;
-				if (!binaryCache || cachedTheme !== theme) {
+				if (!binaryCache) {
 					binaryCache = document.createElement('canvas');
 					binaryCache.width = canvas.width;
 					binaryCache.height = canvas.height;
@@ -332,7 +359,6 @@ export function initBackgroundArtwork({
 					}
 					cacheContext.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
 					drawBinary(cacheContext, width, height, 1);
-					cachedTheme = theme;
 				}
 				context.globalAlpha = binaryProgress;
 				context.drawImage(binaryCache, 0, 0, width, height);
@@ -346,11 +372,11 @@ export function initBackgroundArtwork({
 
 	function drawBinary(target: CanvasRenderingContext2D, width: number, height: number, opacity: number) {
 		const isDarkTheme = document.documentElement.dataset.theme === 'dark';
-		target.font = `${emphasizeInk ? '700 ' : ''}${glyphSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+		target.font = `${emphasizeInk && !inkColorProperty ? '700 ' : ''}${glyphSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
 		target.textAlign = 'center';
 		target.textBaseline = 'middle';
-		const binaryInk = getComputedStyle(document.documentElement)
-			.getPropertyValue('--binary-ink')
+		const binaryInk = getComputedStyle(inkColorProperty ? artwork : document.documentElement)
+			.getPropertyValue(inkColorProperty ?? '--binary-ink')
 			.trim();
 		const lightBinaryGlyph = '#555555';
 
@@ -360,9 +386,25 @@ export function initBackgroundArtwork({
 				const sourceY = Math.floor((y / height) * image.naturalHeight);
 				let { brightness, alpha } = samplePixel(sourceX, sourceY);
 				if (detailPixels) {
-					const index = (Math.floor(y / cellSize) * detailWidth + Math.floor(x / cellSize)) * 4;
+					const sampleX = Math.floor(x / cellSize) * detailScale;
+					const sampleY = Math.floor(y / cellSize) * detailScale;
+					const index = (sampleY * detailWidth + sampleX) * 4;
 					brightness = detailPixels[index] * 0.299 + detailPixels[index + 1] * 0.587 + detailPixels[index + 2] * 0.114;
 					alpha = detailPixels[index + 3] / 255;
+					if (inkColorProperty) {
+						let totalAlpha = 0;
+						let maxAlpha = 0;
+						for (let dy = 0; dy < detailScale; dy++) {
+							for (let dx = 0; dx < detailScale; dx++) {
+								const sampleIndex = ((sampleY + dy) * detailWidth + sampleX + dx) * 4;
+								const sampleAlpha = detailPixels[sampleIndex + 3] / 255;
+								totalAlpha += sampleAlpha;
+								maxAlpha = Math.max(maxAlpha, sampleAlpha);
+							}
+						}
+						const averageAlpha = totalAlpha / (detailScale * detailScale);
+						alpha = Math.pow(Math.max(0, (0.65 * maxAlpha + 0.35 * averageAlpha - 0.035) / 0.965), 0.8);
+					}
 				}
 				if (alpha < 0.02) continue;
 				if (backgroundCutoff !== undefined && brightness >= backgroundCutoff) continue;
@@ -390,9 +432,9 @@ export function initBackgroundArtwork({
 				}
 				target.fillStyle = emphasizeInk || isDarkTheme || isBrightArea ? binaryInk : lightBinaryGlyph;
 				target.globalAlpha =
-					opacity * alpha * (emphasizeInk ? 0.32 + 0.68 * contrastTone : 0.2 + 0.8 * contrastTone);
+					opacity * alpha * (inkColorProperty ? 1 : emphasizeInk ? 0.32 + 0.68 * contrastTone : 0.2 + 0.8 * contrastTone);
 				if (!isDarkTheme || emphasizeInk) {
-					target.lineWidth = emphasizeInk ? 0.4 : 0.5;
+					target.lineWidth = inkColorProperty ? 0.15 : emphasizeInk ? 0.4 : 0.5;
 					target.strokeStyle = emphasizeInk ? binaryInk : isBrightArea ? lightBinaryGlyph : binaryInk;
 					target.strokeText(glyph, x, y);
 				}
