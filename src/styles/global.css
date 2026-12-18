@@ -501,6 +501,10 @@ html.creating-page--entrance.creating-page--revealing .artwork-background {
 	transition: opacity 180ms ease;
 }
 
+#marcus-image {
+	visibility: hidden;
+}
+
 .artwork-layer.binary-ready img {
 	opacity: 0;
 }
