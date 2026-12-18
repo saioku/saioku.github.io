@@ -1218,6 +1218,28 @@ html.blog-reader-open .reader-pages {
 	height: 10px;
 }
 
+:root:not([data-theme="dark"]) .contributions-card {
+	--contributions-text: color-mix(in srgb, var(--text) 60%, black);
+	--contributions-muted: color-mix(in srgb, var(--muted) 60%, black);
+	border-color: color-mix(in srgb, var(--line) 65%, transparent);
+	background: color-mix(in srgb, var(--card-bg) 65%, transparent);
+	color: var(--contributions-text);
+}
+
+:root:not([data-theme="dark"]) .contributions-card :is(
+	.contributions-heading > a,
+	.contribution-summary,
+	.calendar-months,
+	.calendar-weekdays,
+	.calendar-legend
+) {
+	color: var(--contributions-muted);
+}
+
+:root:not([data-theme="dark"]) .contributions-heading > a:hover {
+	color: var(--contributions-text);
+}
+
 .app-disclosure {
 	overflow: hidden;
 	border: 1px solid var(--line);

@@ -10,6 +10,7 @@ interface BackgroundArtworkOptions {
 	glyphSize?: number;
 	emphasizeInk?: boolean;
 	inkColorProperty?: string;
+	lightEdgeBlur?: number;
 	onReady?: () => void;
 	onResize?: () => void;
 }
@@ -17,7 +18,7 @@ interface BackgroundArtworkOptions {
 export function initBackgroundArtwork({
 	image, canvas, entrancePrefix, brightnessRange = { min: 5, max: 145 },
 	backgroundCutoff, cellSize = 5, glyphSize = cellSize, emphasizeInk = false,
-	animateEntrance = true, manageEntrance = true, inkColorProperty, onReady, onResize,
+	animateEntrance = true, manageEntrance = true, inkColorProperty, lightEdgeBlur = 0, onReady, onResize,
 }: BackgroundArtworkOptions) {
 	const artwork = canvas.parentElement;
 	if (!artwork) {
@@ -41,6 +42,9 @@ export function initBackgroundArtwork({
 	const detailScale = inkColorProperty ? 2 : 1;
 	let binaryCache: HTMLCanvasElement | undefined;
 	let inkCache: HTMLCanvasElement | undefined;
+	let softEdgeCache: HTMLCanvasElement | undefined;
+	let softEdgeMask: HTMLCanvasElement | undefined;
+	let softEdgeMaskPixels: Uint8ClampedArray | undefined;
 	let cachedTheme: string | undefined;
 	let binaryProgress = 0;
 	let targetBinaryProgress = 0;
@@ -176,6 +180,9 @@ export function initBackgroundArtwork({
 		context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 		binaryCache = undefined;
 		inkCache = undefined;
+		softEdgeCache = undefined;
+		softEdgeMask = undefined;
+		softEdgeMaskPixels = undefined;
 		if (emphasizeInk && sourcePixels) {
 			const sampleCanvas = document.createElement('canvas');
 			sampleCanvas.width = Math.ceil(width / cellSize) * detailScale;
@@ -311,6 +318,21 @@ export function initBackgroundArtwork({
 		};
 	}
 
+	function getSoftEdgeMask(width: number) {
+		if (!softEdgeMask) {
+			softEdgeMask = document.createElement('canvas');
+			softEdgeMask.width = canvas.width;
+			softEdgeMask.height = canvas.height;
+			const maskContext = softEdgeMask.getContext('2d');
+			if (!maskContext) {
+				throw new Error('The background artwork edge mask canvas is unavailable.');
+			}
+			maskContext.filter = `blur(${lightEdgeBlur * canvas.width / width}px)`;
+			maskContext.drawImage(sourceCanvas, 0, 0, softEdgeMask.width, softEdgeMask.height);
+		}
+		return softEdgeMask;
+	}
+
 	function renderArtwork(width: number, height: number) {
 		if (!sourcePixels) {
 			return;
@@ -342,6 +364,22 @@ export function initBackgroundArtwork({
 					inkContext.fillRect(0, 0, inkCache.width, inkCache.height);
 				}
 				context.drawImage(inkCache, 0, 0, width, height);
+			} else if (lightEdgeBlur && theme !== 'dark') {
+				if (!softEdgeCache) {
+					softEdgeCache = document.createElement('canvas');
+					softEdgeCache.width = canvas.width;
+					softEdgeCache.height = canvas.height;
+					const softEdgeContext = softEdgeCache.getContext('2d');
+					if (!softEdgeContext) {
+						throw new Error('The background artwork edge mask canvas is unavailable.');
+					}
+					const maskCanvas = getSoftEdgeMask(width);
+					softEdgeContext.drawImage(sourceCanvas, 0, 0, softEdgeCache.width, softEdgeCache.height);
+					softEdgeContext.globalCompositeOperation = 'destination-in';
+					softEdgeContext.drawImage(maskCanvas, 0, 0);
+					softEdgeContext.drawImage(maskCanvas, 0, 0);
+				}
+				context.drawImage(softEdgeCache, 0, 0, width, height);
 			} else {
 				context.drawImage(sourceCanvas, 0, 0, width, height);
 			}
@@ -372,6 +410,14 @@ export function initBackgroundArtwork({
 
 	function drawBinary(target: CanvasRenderingContext2D, width: number, height: number, opacity: number) {
 		const isDarkTheme = document.documentElement.dataset.theme === 'dark';
+		const edgeMask = lightEdgeBlur && !isDarkTheme ? getSoftEdgeMask(width) : undefined;
+		if (edgeMask && !softEdgeMaskPixels) {
+			const maskContext = edgeMask.getContext('2d');
+			if (!maskContext) {
+				throw new Error('The background artwork edge mask canvas is unavailable.');
+			}
+			softEdgeMaskPixels = maskContext.getImageData(0, 0, edgeMask.width, edgeMask.height).data;
+		}
 		target.font = `${emphasizeInk && !inkColorProperty ? '700 ' : ''}${glyphSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
 		target.textAlign = 'center';
 		target.textBaseline = 'middle';
@@ -405,6 +451,12 @@ export function initBackgroundArtwork({
 						const averageAlpha = totalAlpha / (detailScale * detailScale);
 						alpha = Math.pow(Math.max(0, (0.65 * maxAlpha + 0.35 * averageAlpha - 0.035) / 0.965), 0.8);
 					}
+				}
+				if (edgeMask && softEdgeMaskPixels) {
+					const maskX = Math.min(edgeMask.width - 1, Math.floor(x / width * edgeMask.width));
+					const maskY = Math.min(edgeMask.height - 1, Math.floor(y / height * edgeMask.height));
+					const maskAlpha = softEdgeMaskPixels[(maskY * edgeMask.width + maskX) * 4 + 3] / 255;
+					alpha *= maskAlpha * maskAlpha;
 				}
 				if (alpha < 0.02) continue;
 				if (backgroundCutoff !== undefined && brightness >= backgroundCutoff) continue;
