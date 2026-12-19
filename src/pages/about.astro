@@ -70,12 +70,16 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 </SiteLayout>
 
 <script>
+	import { initDitheredCardEntrance } from '../scripts/card-entrance';
+
 	const aboutPage = document.documentElement;
 	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const shouldAnimateEntrance =
 		!reducedMotion.matches && aboutPage.classList.contains('about-page--entrance');
 	let entranceTimer: number | undefined;
 	let entranceFinished = false;
+
+	initDitheredCardEntrance('about-page', '.contributions-card');
 
 	function finishEntrance() {
 		entranceFinished = true;
@@ -257,6 +261,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 
 		const total = payload.total.lastYear;
 		summary.textContent = `${total} ${total === 1 ? 'contribution' : 'contributions'} in the last year`;
+		calendar.scrollLeft = calendar.scrollWidth;
 		calendar.setAttribute('aria-busy', 'false');
 	} catch (error) {
 		console.error('Unable to load GitHub contribution activity.', error);

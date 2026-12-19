@@ -101,6 +101,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 
 <script>
 	import { initBackgroundArtwork } from '../scripts/background-artwork';
+	import { initDitheredCardEntrance } from '../scripts/card-entrance';
 
 	const image = document.querySelector<HTMLImageElement>('#marcus-image');
 	const canvas = document.querySelector<HTMLCanvasElement>('#marcus-binary');
@@ -166,6 +167,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 		alignScrollEndToCard();
 	}
 
+	initDitheredCardEntrance('blog-page', '.blog-card');
 	initBackgroundArtwork({
 		image,
 		canvas,

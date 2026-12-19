@@ -87,8 +87,11 @@ body {
 	background-image:
 		linear-gradient(rgb(246 245 241 / 89.92%), rgb(246 245 241 / 89.92%)),
 		url("/creating/parchment.webp");
-	background-blend-mode: normal, multiply;
 	background-size: auto, 800px 800px;
+}
+
+:root:not([data-theme="dark"]) .reader {
+	background-blend-mode: normal, multiply;
 }
 
 html.blog-page--entrance,
@@ -164,7 +167,7 @@ html.creating-page--entrance-complete .app-disclosure {
 .about-page--entrance .about-intro,
 .about-page--entrance .contributions-card {
 	opacity: 0;
-	transition: opacity 2400ms ease-in-out;
+	transition: opacity var(--entrance-reveal-duration) steps(100, end);
 }
 
 .about-page--entrance.about-page--revealing .about-intro,
@@ -474,7 +477,7 @@ html.creating-page--entrance.creating-page--revealing .artwork-background {
 
 :root:not([data-theme="dark"]).blog-page--entrance.blog-page--revealing .artwork-background,
 :root:not([data-theme="dark"]).creating-page--entrance.creating-page--revealing .artwork-background {
-	opacity: 0.84;
+	opacity: 0.6;
 	transition-duration: var(--entrance-reveal-duration);
 }
 
@@ -647,7 +650,7 @@ html.creating-page--entrance.creating-page--revealing .artwork-background {
 	display: grid;
 	gap: clamp(24px, 5vh, 48px);
 	padding-bottom: 36vh;
-	transition: opacity var(--entrance-reveal-duration) ease-in-out;
+	transition: opacity var(--entrance-reveal-duration) steps(100, end);
 }
 
 html.blog-page--entrance .blog-posts {
@@ -655,6 +658,61 @@ html.blog-page--entrance .blog-posts {
 }
 
 html.blog-page--entrance.blog-page--revealing .blog-posts {
+	opacity: 1;
+}
+
+html[data-theme="dark"].blog-page--entrance .blog-posts,
+html[data-theme="dark"].creating-page--entrance .app-disclosure,
+html[data-theme="dark"].about-page--entrance .contributions-card {
+	opacity: 1;
+}
+
+html[data-theme="dark"]:is(.blog-page--entrance, .about-page--entrance) :is(.blog-card, .contributions-card) {
+	position: relative;
+	isolation: isolate;
+}
+
+html[data-theme="dark"].creating-page--entrance .app-disclosure {
+	isolation: isolate;
+}
+
+html[data-theme="dark"].creating-page--entrance .app-disclosure[open] {
+	position: relative;
+}
+
+html[data-theme="dark"]:is(.blog-page--entrance, .creating-page--entrance, .about-page--entrance) :is(.blog-card, .app-disclosure, .contributions-card):not([data-card-fade="done"]) {
+	border-color: transparent;
+	background: transparent;
+	transition: transform 180ms ease, border-color var(--entrance-reveal-duration) ease-in-out;
+}
+
+html[data-theme="dark"]:is(.blog-page--revealing, .creating-page--revealing, .about-page--revealing) :is(.blog-card, .app-disclosure, .contributions-card):not([data-card-fade="done"]) {
+	border-color: var(--line);
+}
+
+html[data-theme="dark"] [data-card-fade="done"] {
+	transition: transform 180ms ease;
+}
+
+.card-fade-surface {
+	position: absolute;
+	z-index: -1;
+	inset: -1px;
+	width: calc(100% + 2px);
+	height: calc(100% + 2px);
+	border-radius: inherit;
+	pointer-events: none;
+	image-rendering: pixelated;
+}
+
+html[data-theme="dark"]:is(.blog-page--entrance, .creating-page--entrance, .about-page--entrance) :is(.blog-card, .app-disclosure, .contributions-card) > :not(.card-fade-surface, summary),
+html[data-theme="dark"].creating-page--entrance .app-disclosure > summary > :not(.card-fade-surface) {
+	opacity: 0;
+	transition: opacity var(--entrance-reveal-duration) ease-in-out;
+}
+
+html[data-theme="dark"]:is(.blog-page--revealing, .creating-page--revealing, .about-page--revealing) :is(.blog-card, .app-disclosure, .contributions-card) > :not(.card-fade-surface, summary),
+html[data-theme="dark"].creating-page--revealing .app-disclosure > summary > :not(.card-fade-surface) {
 	opacity: 1;
 }
 
@@ -1164,7 +1222,7 @@ html.blog-reader-open .reader-pages {
 
 .calendar-scroll .calendar-content {
 	opacity: 0;
-	transition: opacity 2400ms ease-in-out;
+	transition: opacity var(--entrance-reveal-duration) steps(100, end);
 }
 
 .calendar-scroll[aria-busy="false"] .calendar-content {
@@ -1292,7 +1350,7 @@ html.blog-reader-open .reader-pages {
 	border: 1px solid var(--line);
 	border-radius: 12px;
 	background: var(--card-bg);
-	transition: transform 180ms ease, background-color 220ms ease, border-color 220ms ease, opacity var(--entrance-reveal-duration) ease-in-out;
+	transition: transform 180ms ease, background-color 220ms ease, border-color 220ms ease, opacity var(--entrance-reveal-duration) steps(100, end);
 }
 
 html.creating-page--entrance .app-disclosure {

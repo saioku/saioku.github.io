@@ -48,11 +48,13 @@ const artworkPieces = [
 
 <script>
 	import { initBackgroundArtwork } from '../scripts/background-artwork';
+	import { initDitheredCardEntrance } from '../scripts/card-entrance';
 
 	const artworkPieces = document.querySelectorAll<HTMLElement>('.creating-feed .artwork-layer');
 	if (artworkPieces.length !== 4) {
 		throw new Error('The Creating page is missing its background artwork.');
 	}
+	initDitheredCardEntrance('creating-page', '.app-disclosure');
 	artworkPieces.forEach((artwork, index) => {
 		const image = artwork.querySelector<HTMLImageElement>('img');
 		const canvas = artwork.querySelector<HTMLCanvasElement>('canvas');
