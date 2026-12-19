@@ -612,6 +612,35 @@ html.creating-page--entrance.creating-page--revealing .artwork-background {
 	}
 }
 
+@media (hover: none) and (pointer: coarse) {
+	:root:not([data-theme="dark"]) body::before {
+		bottom: auto;
+		height: 100vh;
+		height: 100lvh;
+	}
+
+	.hands-approach,
+	.artwork-background {
+		bottom: auto;
+		height: 100vh;
+		height: 100svh;
+	}
+
+	.blog-feed .artwork-layer {
+		width: min(680px, 60vw, 58svh);
+	}
+
+	.creating-feed .creating-figure {
+		width: min(85vw, 92svh, 1050px);
+	}
+}
+
+@media (max-width: 600px) and (hover: none) and (pointer: coarse) {
+	.creating-feed .creating-figure {
+		width: min(140vw, 92svh);
+	}
+}
+
 .blog-posts {
 	position: relative;
 	z-index: 1;
