@@ -261,7 +261,55 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 
 		const total = payload.total.lastYear;
 		summary.textContent = `${total} ${total === 1 ? 'contribution' : 'contributions'} in the last year`;
-		calendar.scrollLeft = calendar.scrollWidth;
+		const now = new Date();
+		const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+		const currentWeekIndex = Math.floor((leadingDays + (today - firstDate.getTime()) / 86400000) / 7);
+		const currentWeek = grid.children.item(currentWeekIndex) ?? grid.lastElementChild;
+		if (!currentWeek) {
+			throw new Error('The contributions service did not return any weeks.');
+		}
+		if (currentWeekIndex < 0 || currentWeekIndex >= weekCount) {
+			console.warn('The contributions service did not return the current week; showing the latest available week.');
+		}
+
+		function isCurrentWeekVisible() {
+			const viewport = calendar.getBoundingClientRect();
+			const week = currentWeek.getBoundingClientRect();
+			const left = viewport.left + calendar.clientLeft;
+			return week.left >= left - 1 && week.right <= left + calendar.clientWidth + 1;
+		}
+
+		function scrollToCurrentWeek() {
+			const viewport = calendar.getBoundingClientRect();
+			const right = viewport.left + calendar.clientLeft + calendar.clientWidth;
+			const padding = Number.parseFloat(getComputedStyle(calendar).paddingRight);
+			calendar.scrollLeft += currentWeek.getBoundingClientRect().right - right + padding;
+		}
+
+		let wasOverflowing = calendar.scrollWidth > calendar.clientWidth;
+		let followCurrentWeek = true;
+		let observedWidth = calendar.clientWidth;
+		if (wasOverflowing) {
+			scrollToCurrentWeek();
+		}
+		calendar.addEventListener('scroll', () => {
+			// A scroll event queued before a resize must not cancel following the current week.
+			if (calendar.clientWidth === observedWidth) {
+				followCurrentWeek = isCurrentWeekVisible();
+			}
+		}, { passive: true });
+
+		const calendarResizeObserver = new ResizeObserver(() => {
+			observedWidth = calendar.clientWidth;
+			const isOverflowing = calendar.scrollWidth > calendar.clientWidth;
+			if (isOverflowing && (!wasOverflowing || (followCurrentWeek && !isCurrentWeekVisible()))) {
+				scrollToCurrentWeek();
+			} else if (!isOverflowing) {
+				followCurrentWeek = true;
+			}
+			wasOverflowing = isOverflowing;
+		});
+		calendarResizeObserver.observe(calendar);
 		calendar.setAttribute('aria-busy', 'false');
 	} catch (error) {
 		console.error('Unable to load GitHub contribution activity.', error);
